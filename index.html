@@ -189,7 +189,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
-                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.11.29.1</span>
+                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.11.30.1</span>
                     </div>
                     <p class="text-xs text-slate-400">试验工坊：记录血泪史与多宠综合运势推演</p>
                 </div>
@@ -15168,9 +15168,63 @@ function applySleepResearchEncounterDefault(options = {}) {
     }
 }
 
+const RESEARCH_REWARD_FIELDS=['shards','exp','conversion','buff-shards','buff-exp','buff-drowsy'];
+function renderResearchRewardFields(prefix) {
+    const input='w-full min-w-0 rounded-lg border border-violet-100 bg-white px-2 py-1.5 text-base';
+    return `<section id="${prefix}-reward" oninput="researchRewardSummary('${prefix}')" onchange="researchRewardSummary('${prefix}')" class="col-span-full rounded-xl border border-violet-100 bg-violet-50/50 p-3">
+        <h4 class="text-xs font-black text-violet-900">本觉收益（选填）</h4>
+        <div class="mt-2 grid grid-cols-2 gap-2 text-xs font-bold text-slate-600">
+            <label>梦碎<input id="${prefix}-reward-shards" class="${input}" inputmode="numeric" placeholder="未录入"></label>
+            <label>研究经验<input id="${prefix}-reward-exp" class="${input}" inputmode="numeric" placeholder="选填"></label>
+        </div>
+        <details class="mt-2 text-xs text-violet-900"><summary class="cursor-pointer font-bold">经验转化与活动倍率 <span id="${prefix}-reward-summary"></span></summary>
+            <label class="mt-2 block">满级经验转梦碎<select id="${prefix}-reward-conversion" class="${input}">
+                <option value="none">未满级：不转化</option><option value="add">满级：梦碎未含转化，自动加等额经验</option><option value="included">满级：梦碎已含转化，不重复加</option>
+            </select></label>
+            <div class="mt-2 grid grid-cols-3 gap-2">${[['shards','梦碎倍率'],['exp','经验倍率'],['drowsy','睡意倍率']].map(([key,label])=>`<label>${label}<input id="${prefix}-reward-buff-${key}" type="number" min="0.01" max="1000" step="any" class="${input}" value="1"></label>`).join('')}</div>
+        </details>
+        <p class="mt-2 text-[10px] text-slate-500">随本次研究保存到「每周梦碎与研究经验」。不录收益请两项留空；梦碎为零请填 0。清空两项不会删除已有收益。</p>
+    </section>`;
+}
+function researchRewardValues(prefix) {
+    return Object.fromEntries(RESEARCH_REWARD_FIELDS.map(k=>[k,String(document.getElementById(`${prefix}-reward-${k}`)?.value??'').trim()]));
+}
+function researchRewardSummary(prefix) {
+    const node=document.getElementById(`${prefix}-reward-summary`),v=researchRewardValues(prefix);
+    if(node)node.textContent=` · ${{add:'自动转化',included:'已含转化'}[v.conversion]||'不转化'} · 梦碎×${v['buff-shards']||'1'}／经验×${v['buff-exp']||'1'}／睡意×${v['buff-drowsy']||'1'}`;
+}
+function fillResearchRewardFields(prefix,date,session,{hydrate=false}={}) {
+    const host=document.getElementById(`${prefix}-reward`);if(!host)return;
+    const c=createWeeklySleepRewardsCore(),n=session==='二觉'?2:1;
+    if(!c.valid(date))return;
+    const slot=c.id(date,n),records=c.records(historyLogs||[]),old=records.get(slot);
+    const defaults=old?old.buffs:c.lastWeeklyBuffs(records,date)?.buffs;
+    const preferred=old?(old.researchExpConversion||'none'):(readRememberedToolSettings('weekly_sleep_rewards')?.values?.conversion||'none');
+    const values={shards:old?.enteredShards??old?.shards??'',exp:old?.exp??'',conversion:['add','included'].includes(preferred)?preferred:'none'};
+    for(const k of ['shards','exp','drowsy'])values['buff-'+k]=defaults?.[k]??1;
+    for(const k of RESEARCH_REWARD_FIELDS)document.getElementById(`${prefix}-reward-${k}`).value=String(values[k]);
+    host.dataset.rewardSlot=slot;host.dataset.rewardSnapshot=JSON.stringify(researchRewardValues(prefix));researchRewardSummary(prefix);
+    if(hydrate){const uid=currentCloudUser?.id||'guest',snapshot=host.dataset.rewardSnapshot;void ensureHistoryLargeStorageReady().then(r=>{
+        if(r?.ok&&(currentCloudUser?.id||'guest')===uid&&document.getElementById(`${prefix}-reward`)===host&&host.dataset.rewardSlot===slot&&JSON.stringify(researchRewardValues(prefix))===snapshot)fillResearchRewardFields(prefix,date,session);
+    }).catch(()=>{});}
+}
+function readResearchRewardFields(prefix,date,session) {
+    const host=document.getElementById(`${prefix}-reward`),v=researchRewardValues(prefix);
+    if(!host||(!v.shards&&!v.exp)||host.dataset.rewardSnapshot===JSON.stringify(v))return null;
+    const c=createWeeklySleepRewardsCore();
+    if(!c.valid(date)||date>c.today())throw Error('本觉收益只能录入有效的非未来游戏日期。');
+    const exp=c.number(v.exp,true),settled=c.settle(c.number(v.shards),exp,v.conversion||'none');
+    return {date,session:session==='二觉'?2:1,...settled,exp,buffs:c.buffs({shards:v['buff-shards'],exp:v['buff-exp'],drowsy:v['buff-drowsy']})};
+}
+function storeResearchReward(reward) {
+    if(!reward)return;
+    const c=createWeeklySleepRewardsCore();historyLogs=mergeHistoryLogs(historyLogs,[c.rewardRow(historyLogs,reward)]);
+    saveHistoryToLocal({syncCloud:false});
+}
 function syncSleepResearchNewEntryDefaults() {
     syncResearchSessionDefaults('research', 'research-date', 'research-session');
     applySleepResearchEncounterDefault({ force: true });
+    fillResearchRewardFields('research',document.getElementById('research-date')?.value,document.getElementById('research-session')?.value,{hydrate:true});
 }
 
 function openSleepResearchModal() {
@@ -15212,6 +15266,7 @@ function openSleepResearchModal() {
                 <input type="text" id="research-power" placeholder="例如 123,456,789" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold focus:outline-none focus:border-indigo-400">
             </div>
             ${renderSleepTypeResearchFieldsHtml('research', sleepTypeRecord)}
+            ${renderResearchRewardFields('research')}
             <div class="col-span-1 sm:col-span-2">
                 <label class="block text-[10px] font-bold text-slate-500 mb-1">研究笔记（选填）</label>
                 <textarea id="research-note" rows="3" placeholder="给这次睡眠研究写点备注" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-indigo-400 resize-y"></textarea>
@@ -15244,6 +15299,7 @@ function openSleepResearchModal() {
     </div>`;
     document.body.appendChild(modal);
     modal.dataset.encounterManuallyEdited = 'false';
+    fillResearchRewardFields('research',today,initialSession,{hydrate:true});
 }
 
 let sleepResearchSubmitting = false;
@@ -15308,6 +15364,8 @@ function submitSleepResearchMeta(event) {
         return;
     }
 
+    let reward;try{reward=readResearchRewardFields('research',date,session);}catch(error){alert(error.message);return;}
+    const rewardOwner=currentCloudUser?.id||'guest';
     sleepResearchSubmitting = true;
     setSleepResearchSubmitBusy(true, files.length ? '正在读取并压缩大合照…' : '正在创建睡眠研究并同步历史库…');
     showBlockingProgress(files.length ? '正在压缩截图并创建睡眠研究…' : '正在创建睡眠研究…');
@@ -15316,9 +15374,11 @@ function submitSleepResearchMeta(event) {
         try {
             setSleepResearchSubmitBusy(true, '正在确认完整历史的本机安全存储…');
             const largeStorageReady = await ensureHistoryLargeStorageReady();
+            if(reward&&(!largeStorageReady?.ok||(currentCloudUser?.id||'guest')!==rewardOwner))throw Error('未能确认本机收益历史或账号已切换，请重新打开研究。');
             if (!largeStorageReady?.ok) console.warn('IndexedDB 历史存储尚未就绪，将继续使用现有本地与云端保护：', largeStorageReady?.error || largeStorageReady?.reason);
             setSleepResearchSubmitBusy(true, '正在保存睡眠研究并同步历史库…');
             const storedPhotos = await uploadSleepResearchPhotoDataUrls(date, session, photoDataUrls);
+            if(reward&&(currentCloudUser?.id||'guest')!==rewardOwner)throw Error('账号已切换，请重新打开研究录入。');
             const payload = { date, session, sleepScore, drowsyPower, note, encounterCount, photoDataUrls: storedPhotos };
             if (ballUsage) payload.ballUsage = ballUsage;
             let research;
@@ -15336,6 +15396,8 @@ function submitSleepResearchMeta(event) {
                 if (!recovery?.ok) throw new Error(`浏览器旧缓存已满，自动整理未能释放足够空间：${recovery?.reason || '未知原因'}。完整历史仍保留，未删除任何资料。`);
                 research = upsertSleepResearch(payload, { syncCloud: false });
             }
+            if(reward&&(currentCloudUser?.id||'guest')!==rewardOwner)throw Error('账号已切换，请重新打开研究录入。');
+            storeResearchReward(reward);
             const localWriteOk = await waitForHistoryLargeStorageWrite();
             if (!localWriteOk) throw new Error('完整历史写入手机大容量存储失败；本次未进入后续录入，请重新尝试。');
             if (encounterCount !== null) {
@@ -15693,6 +15755,7 @@ function openEditSleepResearchModal(date, session) {
                 <p class="mt-1 text-[9px] font-bold text-slate-400">正在修改已有研究，保留该研究原本保存的数值。</p>
             </div>
             ${renderSleepTypeResearchFieldsHtml('edit-research', sleepTypeRecord)}
+            ${renderResearchRewardFields('edit-research')}
             <div>
                 <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">追加大合照截图（选填，可多选，自动压缩）</label>
                 <input type="file" accept="image/*" multiple id="edit-research-photos" class="block w-full max-w-full min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-[10px] font-bold focus:outline-none focus:border-indigo-400">
@@ -15707,6 +15770,7 @@ function openEditSleepResearchModal(date, session) {
     </div>`;
     document.body.appendChild(modal);
     // 在已验证可用的编辑弹窗结构上追加“研究笔记”字段，避免改动原按钮/弹窗打开逻辑。
+    fillResearchRewardFields('edit-research',date,session,{hydrate:true});
     const powerInput = document.getElementById('edit-research-power');
     if (powerInput && !document.getElementById('edit-research-note')) {
         const noteWrap = document.createElement('div');
@@ -15740,6 +15804,8 @@ function submitEditSleepResearch(date, session) {
     const nextBallUsage = readBallUsageFromEditor('edit', session);
     const sleepTypeData = readSleepTypeFields('edit-research');
     if (!sleepTypeData) return;
+    let reward;try{reward=readResearchRewardFields('edit-research',date,session);}catch(error){alert(error.message);return;}
+    const rewardOwner=currentCloudUser?.id||'guest';
     let sleepScore = scoreEl ? String(scoreEl.value || '').trim() : '';
     const drowsyPower = powerEl ? String(powerEl.value || '').trim() : '';
     const note = noteEl ? String(noteEl.value || '').trim() : '';
@@ -15775,13 +15841,16 @@ function submitEditSleepResearch(date, session) {
 
     const finish = async (newPhotos = []) => {
         try {
+            if(reward){const ready=await ensureHistoryLargeStorageReady();if(!ready?.ok||(currentCloudUser?.id||'guest')!==rewardOwner)throw Error('未能确认本机收益历史或账号已切换，请重新打开研究。');}
             const removedPhotos = basePhotos.filter((_, index) => removeIndices.has(index));
             await removeSleepResearchPhotoEntriesFromStorage(removedPhotos);
             const uploadedNewPhotos = await uploadSleepResearchPhotoDataUrls(date, session, newPhotos || []);
+            if(reward&&(currentCloudUser?.id||'guest')!==rewardOwner)throw Error('账号已切换，请重新打开研究。');
             const photoDataUrls = compactPhotoEntries(keptPhotos.concat(uploadedNewPhotos || []));
             const payload = { date, session, sleepScore, drowsyPower, note, encounterCount, photoDataUrls };
             if (nextBallUsage) payload.ballUsage = nextBallUsage;
             upsertSleepResearch(payload);
+            storeResearchReward(reward);
             refreshEncounterStatisticsAfterResearchChange();
             if (!sleepTypeData.empty) {
                 upsertSleepTypeRecord({
@@ -15796,6 +15865,7 @@ function submitEditSleepResearch(date, session) {
             if (nextBallUsage) applyResearchBallUsageInventoryDelta(previousBallUsage, nextBallUsage);
             ensureSleepResearchForExistingCaptures({ persist: false, syncCloud: false });
             saveHistoryToLocal();
+            if(reward&&!await waitForHistoryLargeStorageWrite())throw Error('本机保存未确认，请保留表单并重试。');
             // 编辑研究信息，尤其新增 Storage 照片后，立刻同步云端，避免其他设备拿不到 photoDataUrls 索引。
             if (currentCloudUser) await saveHistoryToCloudNow();
             const editModal = document.getElementById('sleep-research-edit-modal');
@@ -33345,7 +33415,13 @@ function createWeeklySleepRewardsCore(){
         const missing=converted&&(r.exp==null||r.exp>r.shards),native=converted&&!missing?r.shards-r.exp:r.shards;
         return {buffs:b,shards:missing?null:(native/b.shards+(converted?r.exp/b.exp:0))/b.drowsy,exp:r.exp==null?null:r.exp/b.exp/b.drowsy,note:missing?'满级转化缺少经验拆分，未纳入校正梦碎比值':''};
     }
-    return {type,valid,shift,today,week,id,number,records,analyze,settle,buffs,adjusted};
+    function lastWeeklyBuffs(rows,date){const w=week(date);let last=null;for(const r of rows.values())if(r.buffs&&week(r.date)===w&&(!last||getHistoryLogMergeTime(r)>=getHistoryLogMergeTime(last)))last=r;return last;}
+    function rewardRow(logs,patch,byId=records(logs)){
+        const {date,session}=patch,key=id(date,session),old=byId.get(key),marker=getHistoryDeleteMarkerMap(logs).get(key);
+        const updatedAt=new Date(Math.max(Date.now(),getHistoryLogMergeTime(marker)+1,getHistoryLogMergeTime(old)+1,getHistoryLogMergeTime(lastWeeklyBuffs(byId,date))+1)).toISOString();
+        return {...old,...patch,id:key,type,updatedAt};
+    }
+    return {type,valid,shift,today,week,id,number,records,analyze,settle,buffs,adjusted,lastWeeklyBuffs,rewardRow};
 }
 var WeeklySleepRewards=(()=>{
     const c=createWeeklySleepRewardsCore(),modalId='weekly-sleep-rewards-modal',get=k=>document.getElementById('weekly-rewards-'+k),val=k=>String(get(k)?.value??''),e=x=>escapeHtml(String(x??''));
@@ -33444,7 +33520,7 @@ var WeeklySleepRewards=(()=>{
         if(currentCloudUser)void sync();
     }
     function pick(date,session,focus=false){if(!c.valid(date)||![1,2].includes(session))return;get('date').value=date;get('session').value=String(session);const old=rows.get(c.id(date,session));get('shards').value=old?.enteredShards??old?.shards??'';get('exp').value=old?.exp??'';if(get('exp-conversion'))get('exp-conversion').value=old?(old.researchExpConversion||'none'):(rememberedRewardSettings().conversion||'none');conversionPreview();const defaults=old?old.buffs:lastWeeklyBuffs(date)?.buffs;for(const k of ['shards','exp','drowsy'])if(get('buff-'+k))get('buff-'+k).value=defaults?.[k]??1;if(get('score'))get('score').value=old?.actualScore??'';fillLinks(old,date,session);formSnapshot=formValue();get('delete').hidden=!old;if(focus)get('shards').focus();}
-    function lastWeeklyBuffs(date){const w=c.week(date);let last=null;for(const r of rows.values())if(r.buffs&&c.week(r.date)===w&&(!last||getHistoryLogMergeTime(r)>=getHistoryLogMergeTime(last)))last=r;return last;}
+    function lastWeeklyBuffs(date){return c.lastWeeklyBuffs(rows,date);}
     async function save(remove=false){
         const t=generation,uid=user();
         try{
@@ -33456,8 +33532,8 @@ var WeeklySleepRewards=(()=>{
             if(!await ready||!active(t)){if(active(t))saveStatus('本机记录未加载，未保存，请关闭面板后重试。',true);return;}const id=c.id(date,session);
             if(remove){if(!rows.has(id)||!confirm('删除这一觉的梦碎和研究经验记录？睡眠研究与捕捉历史不受影响。')){saveStatus('');return;}replaceHistoryDeleteMarker(id);historyLogs=mergeHistoryLogs([],historyLogs);}
             else{
-                const marker=getHistoryDeleteMarkerMap(historyLogs).get(id),old=rows.get(id),at=new Date(Math.max(Date.now(),getHistoryLogMergeTime(marker)+1,getHistoryLogMergeTime(old)+1,getHistoryLogMergeTime(lastWeeklyBuffs(date))+1)).toISOString();
-                historyLogs=mergeHistoryLogs(historyLogs,[{id,type:c.type,date,session,...settled,exp,buffs,actualScore,linkedInput:linkedInput===undefined?old?.linkedInput:linkedInput,updatedAt:at}]);
+                const old=rows.get(id);
+                historyLogs=mergeHistoryLogs(historyLogs,[c.rewardRow(historyLogs,{date,session,...settled,exp,buffs,actualScore,linkedInput:linkedInput===undefined?old?.linkedInput:linkedInput},rows)]);
             }
             if(!remove)rememberRewardSettings();week=c.week(date);refresh();pick(date,session);saveHistoryToLocal({syncCloud:false});const ok=await waitForHistoryLargeStorageWrite();
             if(currentCloudUser?.id===uid)void sync(false);
