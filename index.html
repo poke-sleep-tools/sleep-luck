@@ -189,7 +189,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
-                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.02.3</span>
+                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.02.4</span>
                     </div>
                     <p class="text-xs text-slate-400">试验工坊：记录血泪史与多宠综合运势推演</p>
                 </div>
@@ -33744,9 +33744,9 @@ var PokemonSkillLedger = (()=>{
         if(layout){
             finishDrag();
             slotCards.innerHTML=shown.map((slot,i)=>{
-                if(!slot)return `<div class="psl-empty" data-position="${i}" aria-label="第${i+1}格为空">${i+1} · 空位</div>`;
+                if(!slot)return `<div class="psl-cell" data-position="${i}"><div class="psl-empty" aria-label="第${i+1}格为空">${i+1} · 空位</div></div>`;
                 const p=list.get(slot.id)||{profileId:slot.id}, title=display(p,all);
-                return `<article class="psl-item" data-slot="${i}" data-position="${i}"><div class="psl-mon"><div class="psl-art" aria-hidden="true">${getPokemonSpriteHtml(p.species,!!p.shiny,'psl-sprite','psl-sprite')}</div><div class="psl-mon-text"><div class="psl-id"><span class="psl-slot-num">${i+1}</span><span class="psl-name">${e(title)}</span>${slot.locked?'<span class="psl-lock" title="位置已锁定" aria-label="位置已锁定">🔒</span>':''}</div><div class="psl-sub">${e([p.species,p.level?`Lv.${p.level}`:'',p.shiny?'闪光':'',p.source].filter(Boolean).join(' · '))}</div>${p.resident?'<span class="psl-resident">每周常驻</span>':''}</div></div><div class="psl-card-bottom"><div class="psl-sub" data-count></div><button class="psl-plus" type="button" data-act="quick" data-i="${i}" aria-label="为${e(title)}记录1次">＋1</button></div><div class="psl-controls" data-edit hidden><button class="psl-grip" type="button" data-drag="${i}" aria-label="拖动${e(title)}换位置，可用方向键移动" ${slot.locked?'disabled title="先解锁位置"':''}>⠿ 拖动</button><button type="button" data-act="lock" data-i="${i}">${slot.locked?'解锁位置':'锁定位置'}</button>${selected?`<button type="button" data-act="resident" data-i="${i}" aria-pressed="${!!p.resident}">${p.resident?'取消常驻':'设为每周常驻'}</button>`:''}<button type="button" data-act="rename" data-i="${i}">改名</button><button type="button" data-act="remove" data-i="${i}" ${slot.locked?'disabled title="先解锁位置"':''}>移出</button></div></article>`;
+                return `<div class="psl-cell" data-position="${i}"><article class="psl-item${p.resident?' psl-is-resident':''}" data-slot="${i}"><div class="psl-mon"><div class="psl-art" aria-hidden="true">${getPokemonSpriteHtml(p.species,!!p.shiny,'psl-sprite','psl-sprite')}</div><div class="psl-mon-text"><div class="psl-id"><span class="psl-slot-num">${i+1}</span><span class="psl-name">${e(title)}</span>${slot.locked?'<span class="psl-lock" title="位置已锁定" aria-label="位置已锁定">🔒</span>':''}</div><div class="psl-sub">${e([p.species,p.level?`Lv.${p.level}`:'',p.shiny?'闪光':'',p.source].filter(Boolean).join(' · '))}</div>${p.resident?'<span class="psl-resident"><span aria-hidden="true">✓</span> 每周常驻</span>':''}</div></div><div class="psl-card-bottom"><div class="psl-sub" data-count></div><button class="psl-plus" type="button" data-act="quick" data-i="${i}" aria-label="为${e(title)}记录1次">＋1</button></div><div class="psl-controls" data-edit hidden><button class="psl-grip" type="button" data-drag="${i}" aria-label="拖动${e(title)}换位置，可用方向键移动" ${slot.locked?'disabled title="先解锁位置"':''}>⠿ 拖动</button><button type="button" data-act="lock" data-i="${i}">${slot.locked?'解锁位置':'锁定位置'}</button>${selected?`<button type="button" data-act="resident" data-i="${i}" aria-pressed="${!!p.resident}">${p.resident?'取消常驻':'设为每周常驻'}</button>`:''}<button type="button" data-act="rename" data-i="${i}">改名</button><button type="button" data-act="remove" data-i="${i}" ${slot.locked?'disabled title="先解锁位置"':''}>移出</button></div></article></div>`;
             }).join('')||'<p class="psl-note">快捷栏还没有宝可梦。点「编辑快捷栏」添加，之后在这里直接点 ＋1。</p>';
             fillPicker(list); fillManual(list);
         }
@@ -33791,10 +33791,12 @@ var PokemonSkillLedger = (()=>{
         lastEvent=row.id;persist(!cache.weeks.has(week)&&slots().some(Boolean)?[row,pool(slots())]:[row],false,`${label(p)} ＋${count}，已记录。`);
         if(!quick)get('amount').value='1';
     }
-    function finishDrag(){
+    function finishDrag(keepGhost=false){
         if(!drag)return null;
         const state=drag;drag=null;cancelAnimationFrame(state.frame);
-        state.card.classList.remove('psl-dragging');state.target?.classList.remove('psl-drop');state.ghost?.remove();
+        state.card.classList.remove('psl-dragging');state.target?.classList.remove('psl-drop');
+        for(const card of state.shifted)card.style.removeProperty('transform');
+        if(!keepGhost)state.ghost?.remove();
         if(state.handle.hasPointerCapture?.(state.pointer))state.handle.releasePointerCapture(state.pointer);
         return state;
     }
@@ -33803,22 +33805,52 @@ var PokemonSkillLedger = (()=>{
         if(next!==shown)persist([pool(next)],true,`已移到第 ${to+1} 格。`);
         return next!==shown;
     }
+    const dragTransform=(x,y)=>`translate3d(${x}px,${y}px,0)`;
+    function dragTarget(s,x,y,rects,viewport){
+        if(x<viewport.left||x>viewport.right||y<viewport.top||y>viewport.bottom)return -1;
+        let to=rects.findIndex(r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom);
+        if(to<0){
+            // In the narrow gutters, keep the previous valid landing spot until a new cell is entered.
+            const i=Number(s.target?.dataset.position), r=rects[i];
+            if(r&&x>=r.left-6&&x<=r.right+6&&y>=r.top-6&&y<=r.bottom+6)to=i;
+        }
+        return to===s.from||s.before[to]?.locked?-1:to;
+    }
+    function previewDrag(s,to,rects){
+        const target=s.cells[to]||null;
+        if(target===s.target)return;
+        s.target?.classList.remove('psl-drop');s.target=target;target?.classList.add('psl-drop');
+        const shown=c.dragMove(s.before,s.from,to), destinations=new Map(shown.map((slot,i)=>[slot?.id,i]));
+        const moved=new Set();
+        for(const [i,slot] of s.before.entries()){
+            if(!slot||slot.locked||i===s.from)continue;
+            const j=destinations.get(slot.id);if(j===i||j==null)continue;
+            const el=s.cells[i].firstElementChild;
+            el.style.transform=dragTransform(rects[j].left-rects[i].left,rects[j].top-rects[i].top);moved.add(el);
+        }
+        for(const el of s.shifted)if(!moved.has(el))el.style.removeProperty('transform');
+        s.shifted=moved;
+    }
     function dragFrame(){
         if(!drag?.ghost)return;
-        const s=drag,box=root().querySelector('.psl-body'),r=box.getBoundingClientRect(), margin=38;
-        if(s.y>r.bottom-margin&&s.y<r.bottom+24)box.scrollTop+=Math.min(15,Math.ceil((s.y-r.bottom+margin)/2));
-        if(s.y<r.top+margin&&s.y>r.top-24)box.scrollTop-=Math.min(15,Math.ceil((r.top+margin-s.y)/2));
-        const candidate=document.elementFromPoint(s.x,s.y)?.closest('[data-position]'), shown=slots(), to=Number(candidate?.dataset.position);
-        const target=candidate&&get('slots').contains(candidate)&&to!==s.from&&!shown[to]?.locked?candidate:null;
-        if(s.target!==target){s.target?.classList.remove('psl-drop');s.target=target;target?.classList.add('psl-drop');}
-        s.frame=requestAnimationFrame(dragFrame);
+        const s=drag; s.frame=null;
+        const r=s.scroll.getBoundingClientRect(), margin=52, before=s.scroll.scrollTop;
+        const speed=d=>Math.min(18,Math.ceil(18*(d/margin)**2));
+        if(s.y>r.bottom-margin&&s.y<r.bottom+18)s.scroll.scrollTop+=speed(s.y-r.bottom+margin);
+        else if(s.y<r.top+margin&&s.y>r.top-18)s.scroll.scrollTop-=speed(r.top+margin-s.y);
+        const moved=s.scroll.scrollTop!==before;
+        const rects=s.cells.map(el=>el.getBoundingClientRect());
+        previewDrag(s,dragTarget(s,s.x,s.y,rects,r),rects);
+        s.ghost.style.transform=dragTransform(s.x-s.offsetX,s.y-s.offsetY);
+        if(moved)s.frame=requestAnimationFrame(dragFrame);
     }
     function beginDrag(ev){
         const handle=ev.target.closest('[data-drag]');
         if(drag||!handle||handle.disabled||ev.button!==0||!ready||!active(generation)||!get('edit').open)return;
-        const from=Number(handle.dataset.drag), card=handle.closest('[data-position]'), slot=slots()[from];
+        const from=Number(handle.dataset.drag), card=handle.closest('[data-slot]'), before=slots(), slot=before[from];
         if(!card||!slot||slot.locked)return;
-        drag={handle,card,from,slotId:slot.id,week,pointer:ev.pointerId,startX:ev.clientX,startY:ev.clientY};
+        drag={handle,card,from,slotId:slot.id,before,week,pointer:ev.pointerId,startX:ev.clientX,startY:ev.clientY,
+            scroll:root().querySelector('.psl-body'),cells:[...get('slots').querySelectorAll('[data-position]')],shifted:new Set()};
         handle.setPointerCapture(ev.pointerId);
     }
     function trackDrag(ev){
@@ -33826,15 +33858,33 @@ var PokemonSkillLedger = (()=>{
         const s=drag;s.x=ev.clientX;s.y=ev.clientY;
         if(!s.ghost){
             if(Math.hypot(s.x-s.startX,s.y-s.startY)<5)return;
-            s.ghost=document.createElement('div');s.ghost.className='psl-ghost';s.ghost.textContent=s.card.querySelector('.psl-name').textContent;
-            root().appendChild(s.ghost);s.card.classList.add('psl-dragging');dragFrame();
+            const r=s.card.getBoundingClientRect();s.offsetX=s.startX-r.left;s.offsetY=s.startY-r.top;
+            s.ghost=s.card.cloneNode(true);s.ghost.removeAttribute('data-slot');s.ghost.classList.add('psl-ghost');
+            s.ghost.setAttribute('aria-hidden','true');s.ghost.inert=true;
+            s.ghost.style.width=`${r.width}px`;s.ghost.style.height=`${r.height}px`;
+            s.ghost.style.transform=dragTransform(s.x-s.offsetX,s.y-s.offsetY);
+            root().appendChild(s.ghost);s.card.classList.add('psl-dragging');
         }
-        s.ghost.style.left=`${s.x+10}px`;s.ghost.style.top=`${s.y-37}px`;
+        if(s.frame==null)s.frame=requestAnimationFrame(dragFrame);
     }
     function endDrag(ev){
         if(drag?.pointer!==ev.pointerId)return;
-        const target=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-position]'), s=finishDrag();
-        if(ev.type==='pointerup'&&s.ghost&&ready&&active(generation)&&s.week===week&&slots()[s.from]?.id===s.slotId&&target&&get('slots').contains(target))reorderDrag(s.from,Number(target.dataset.position));
+        const s=drag, to=ev.type==='pointerup'&&s.ghost&&ready&&active(generation)&&s.week===week&&slots()[s.from]?.id===s.slotId
+            ? dragTarget(s,ev.clientX,ev.clientY,s.cells.map(el=>el.getBoundingClientRect()),s.scroll.getBoundingClientRect()) : -1;
+        finishDrag(to>=0);
+        if(to<0)return;
+        const oldTop=s.scroll.scrollTop;
+        if(!reorderDrag(s.from,to)){s.ghost.remove();return;}
+        s.scroll.scrollTop=oldTop;
+        const landed=get('slots').querySelector(`[data-slot="${to}"]`);
+        if(!landed||!s.ghost.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){s.ghost.remove();return;}
+        const r=landed.getBoundingClientRect();landed.classList.add('psl-landing');
+        s.ghost.animate([
+            {transform:dragTransform(ev.clientX-s.offsetX,ev.clientY-s.offsetY),opacity:1},
+            {transform:dragTransform(r.left,r.top),opacity:0.9}
+        ],{duration:125,easing:'cubic-bezier(.2,.74,.35,1)'}).finished.catch(()=>{}).finally(()=>{
+            landed.classList.remove('psl-landing');s.ghost.remove();
+        });
     }
     function close(){finishDrag();generation++;ready=false;clearInterval(timer);root()?.remove();}
     async function sync(t=generation){
@@ -33916,7 +33966,12 @@ var PokemonSkillLedger = (()=>{
         #${modalId} .psl-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:8px 0} #${modalId} .psl-days span{text-align:center;background:#f1f5f9;padding:4px 0;border-radius:7px;font-size:11px} #${modalId} .psl-days strong{display:block;font-size:14px} #${modalId} ul li{display:flex;justify-content:space-between;gap:8px;overflow-wrap:anywhere;font-size:13px;padding:5px 0;border-bottom:1px solid #edf2f7} #${modalId} small{color:#475569} #${modalId} .psl-status{min-height:21px;margin-top:6px}
         #${modalId} .psl-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         #${modalId} .psl-mon{display:flex;gap:6px;align-items:center;min-height:46px} #${modalId} .psl-mon-text{min-width:0} #${modalId} .psl-art{flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;border-radius:11px;background:#fff} #${modalId} .psl-sprite{width:44px;height:44px;object-fit:contain} #${modalId} .psl-art span i{font-size:19px} #${modalId} .psl-resident{display:inline-block;color:#075c47;background:#d9f8e9;font-size:11px;font-weight:800;padding:0 5px;border-radius:9px;margin-top:3px}
-        #${modalId} button.psl-grip{min-height:40px;min-width:50px;cursor:grab;touch-action:none;user-select:none;white-space:nowrap} #${modalId} button.psl-grip:active{cursor:grabbing} #${modalId} .psl-dragging{opacity:.5} #${modalId} .psl-drop{outline:2px solid #0891b2;outline-offset:-2px;background:#cffafe} #${modalId} .psl-ghost{position:fixed;z-index:2;pointer-events:none;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;background:#155e75;border-radius:9px;padding:6px 9px;font-size:13px;font-weight:800;box-shadow:0 3px 12px #164e6340}
+        #${modalId} .psl-is-resident{border-color:#57a989;background:#f0fcf5;box-shadow:inset 0 0 0 1px #b4e6cd} #${modalId} .psl-is-resident .psl-resident{border:1px solid #a6dcc0;padding:0 6px}
+        #${modalId} .psl-cell{min-width:0;display:flex;position:relative;border-radius:12px} #${modalId} .psl-cell>*{width:100%;transition:transform 150ms cubic-bezier(.2,.74,.28,1),opacity 100ms ease}
+        #${modalId} button.psl-grip{min-height:40px;min-width:50px;cursor:grab;touch-action:none;user-select:none;white-space:nowrap} #${modalId} button.psl-grip:active{cursor:grabbing}
+        #${modalId} .psl-dragging{opacity:.16} #${modalId} .psl-drop{outline:2px dashed #0891b2;outline-offset:-2px;background:#cffafe} #${modalId} .psl-landing{opacity:0;transition:none}
+        #${modalId} .psl-ghost{position:fixed;top:0;left:0;z-index:2;pointer-events:none;will-change:transform;box-shadow:0 9px 27px #164e6345;outline:2px solid #0891b2}
+        @media(prefers-reduced-motion:reduce){#${modalId} .psl-cell>*{transition:none}}
         @media(max-width:540px){#${modalId} .psl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px} #${modalId} .psl-card-bottom{gap:4px} #${modalId} .psl-name{font-size:16px} #${modalId} .psl-card-bottom .psl-sub{font-size:11px} #${modalId} .psl-panel{padding:9px}}
         </style><div class="flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-slate-50 shadow-2xl" style="max-height:94vh;max-height:94dvh" role="dialog" aria-modal="true" aria-labelledby="psl-title"><header class="flex items-center justify-between bg-cyan-900 px-4 py-2 text-white"><div><h2 class="text-xl font-black" id="psl-title">技能发动实录</h2><p class="text-xs text-cyan-100">本周常用个体 · 点一下记一次</p></div><button class="psl-close" type="button" data-act="close" aria-label="关闭">×</button></header><div class="psl-body"><p id="psl-loading" class="psl-note">正在读取本机记录…</p><div id="psl-main" hidden>
         <section class="psl-panel"><div class="psl-row psl-between"><h3 id="psl-week-label"></h3><div class="psl-row"><button type="button" data-act="prev">上周</button><button type="button" data-act="current">本周</button><button type="button" id="psl-next" data-act="next">下周</button></div></div><div class="psl-totals"><div><span id="psl-day-caption"></span><strong id="psl-today-total"></strong></div><div>所选周共记录<strong id="psl-week-total"></strong></div></div></section>
