@@ -189,7 +189,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
-                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.02.2</span>
+                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.02.3</span>
                     </div>
                     <p class="text-xs text-slate-400">试验工坊：记录血泪史与多宠综合运势推演</p>
                 </div>
@@ -33661,16 +33661,37 @@ function createPokemonSkillLedgerCore(calendar) {
         if (!slots[i] || slots[i].locked || slots[j]?.locked || j<0 || j>=slots.length) return slots;
         const next=slots.slice(); [next[i],next[j]]=[next[j],next[i]]; return trim(next);
     }
-    return {types,profileKey,weekKey,read,totals,reorder,trim,add,move};
+    function dragMove(slots,from,to) {
+        if(from===to || !slots[from] || slots[from].locked || slots[to]?.locked || to<0 || to>=slots.length)return slots;
+        if(!slots[to])return move(slots,from,to);
+        const open=slots.map((slot,i)=>slot?.locked?-1:i).filter(i=>i>=0), values=open.map(i=>slots[i]);
+        const [picked]=values.splice(open.indexOf(from),1);values.splice(open.indexOf(to),0,picked);
+        const next=slots.slice();open.forEach((i,j)=>{next[i]=values[j];});return trim(next);
+    }
+    function residentSlots(weeks,profiles,week) {
+        const pending=new Set([...profiles].filter(([,p])=>p.resident===true).map(([id])=>id));
+        const history=[...weeks].filter(([date])=>date<week).sort(([a],[b])=>b.localeCompare(a));
+        const occupied=[], unplaced=[];
+        for(const [,slots] of history) for(const [i,slot] of slots.entries()) {
+            if(!slot||!pending.delete(slot.id))continue;
+            if(slot.locked&&!occupied[i])occupied[i]=slot;else unplaced.push(slot);
+        }
+        for(const id of pending)unplaced.push({id,locked:false});
+        let next=Array.from(occupied,slot=>slot||null);
+        for(const slot of unplaced){const i=next.indexOf(null);next[i<0?next.length:i]=slot;}
+        return next;
+    }
+    return {types,profileKey,weekKey,read,totals,reorder,trim,add,move,dragMove,residentSlots};
 }
 
 var PokemonSkillLedger = (()=>{
     const calendar=createWeeklySleepRewardsCore(), c=createPokemonSkillLedgerCore(calendar), modalId='pokemon-skill-ledger-modal';
     const user=()=>currentCloudUser?.id||'guest', root=()=>document.getElementById(modalId), get=k=>root()?.querySelector(`#psl-${k}`);
     const e=x=>escapeHtml(String(x??'')), id=()=>globalThis.crypto?.randomUUID?.()||`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
-    let generation=0, owner='', week='', currentWeek='', ready=false, lastEvent='', cache, lastDay='', timer, syncJob;
+    let generation=0, owner='', week='', currentWeek='', ready=false, lastEvent='', cache, lastDay='', timer, syncJob, drag;
     const active=t=>t===generation&&owner===user()&&!!root();
-    const today=()=>calendar.today(), thisWeek=()=>calendar.week(today()), slots=()=>cache?.weeks.get(week)||[];
+    const today=()=>calendar.today(), thisWeek=()=>calendar.week(today());
+    const slots=()=>cache?.weeks.get(week)||(cache&&week===thisWeek()?c.residentSlots(cache.weeks,cache.profiles,week):[]);
     const status=(message,error=false)=>{const n=get('status');if(n){n.textContent=message;n.classList.toggle('psl-error',error);}};
     const shortId=key=>String(key||'').slice(-6);
     const label=p=>p?.alias||p?.label||p?.species||'未命名个体';
@@ -33700,7 +33721,7 @@ var PokemonSkillLedger = (()=>{
         historyLogs=mergeHistoryLogs(historyLogs,rows);
     }
     function pool(next){return {id:c.weekKey(week),type:c.types.pool,week,slots:next};}
-    function profile(p){return {id:c.profileKey(p.profileId),type:c.types.profile,profileId:p.profileId,species:p.species,label:p.label,alias:p.alias||'',source:p.source,shiny:!!p.shiny,level:p.level};}
+    function profile(p){return {id:c.profileKey(p.profileId),type:c.types.profile,profileId:p.profileId,species:p.species,label:p.label,alias:p.alias||'',source:p.source,shiny:!!p.shiny,level:p.level,resident:p.resident===true};}
     function persist(rows,layout=false,message='已保存。') {
         const t=generation;
         if(rows.length)stamp(rows);
@@ -33721,10 +33742,11 @@ var PokemonSkillLedger = (()=>{
         get('carry').hidden=!selected||cache.weeks.has(week)||!cache.weeks.get(prev)?.some(Boolean);
         const slotCards=get('slots');
         if(layout){
+            finishDrag();
             slotCards.innerHTML=shown.map((slot,i)=>{
-                if(!slot)return `<div class="psl-empty" aria-label="第${i+1}格为空">${i+1} · 空位</div>`;
+                if(!slot)return `<div class="psl-empty" data-position="${i}" aria-label="第${i+1}格为空">${i+1} · 空位</div>`;
                 const p=list.get(slot.id)||{profileId:slot.id}, title=display(p,all);
-                return `<article class="psl-item" data-slot="${i}"><div class="psl-id"><span class="psl-slot-num">${i+1}</span><span class="psl-name">${e(title)}</span>${slot.locked?'<span class="psl-lock" title="位置已锁定" aria-label="位置已锁定">🔒</span>':''}</div><div class="psl-sub">${e([p.species,p.level?`Lv.${p.level}`:'',p.shiny?'闪光':'',p.source].filter(Boolean).join(' · '))}</div><div class="psl-card-bottom"><div class="psl-sub" data-count></div><button class="psl-plus" type="button" data-act="quick" data-i="${i}" aria-label="为${e(title)}记录1次">＋1</button></div><div class="psl-controls" data-edit hidden><button type="button" data-act="lock" data-i="${i}">${slot.locked?'解锁位置':'锁定位置'}</button><button type="button" data-act="up" data-i="${i}" aria-label="向前移动" ${i===0||slot.locked||shown[i-1]?.locked?'disabled':''}>↑</button><button type="button" data-act="down" data-i="${i}" aria-label="向后移动" ${i===shown.length-1||slot.locked||shown[i+1]?.locked?'disabled':''}>↓</button><button type="button" data-act="rename" data-i="${i}">改名</button><button type="button" data-act="remove" data-i="${i}" ${slot.locked?'disabled title="先解锁位置"':''}>移出</button></div></article>`;
+                return `<article class="psl-item" data-slot="${i}" data-position="${i}"><div class="psl-mon"><div class="psl-art" aria-hidden="true">${getPokemonSpriteHtml(p.species,!!p.shiny,'psl-sprite','psl-sprite')}</div><div class="psl-mon-text"><div class="psl-id"><span class="psl-slot-num">${i+1}</span><span class="psl-name">${e(title)}</span>${slot.locked?'<span class="psl-lock" title="位置已锁定" aria-label="位置已锁定">🔒</span>':''}</div><div class="psl-sub">${e([p.species,p.level?`Lv.${p.level}`:'',p.shiny?'闪光':'',p.source].filter(Boolean).join(' · '))}</div>${p.resident?'<span class="psl-resident">每周常驻</span>':''}</div></div><div class="psl-card-bottom"><div class="psl-sub" data-count></div><button class="psl-plus" type="button" data-act="quick" data-i="${i}" aria-label="为${e(title)}记录1次">＋1</button></div><div class="psl-controls" data-edit hidden><button class="psl-grip" type="button" data-drag="${i}" aria-label="拖动${e(title)}换位置，可用方向键移动" ${slot.locked?'disabled title="先解锁位置"':''}>⠿ 拖动</button><button type="button" data-act="lock" data-i="${i}">${slot.locked?'解锁位置':'锁定位置'}</button>${selected?`<button type="button" data-act="resident" data-i="${i}" aria-pressed="${!!p.resident}">${p.resident?'取消常驻':'设为每周常驻'}</button>`:''}<button type="button" data-act="rename" data-i="${i}">改名</button><button type="button" data-act="remove" data-i="${i}" ${slot.locked?'disabled title="先解锁位置"':''}>移出</button></div></article>`;
             }).join('')||'<p class="psl-note">快捷栏还没有宝可梦。点「编辑快捷栏」添加，之后在这里直接点 ＋1。</p>';
             fillPicker(list); fillManual(list);
         }
@@ -33766,10 +33788,55 @@ var PokemonSkillLedger = (()=>{
         if(!p||!Number.isFinite(at)||at>now||!Number.isInteger(count)||count<1||count>999){status('请选择个体和有效过去时间，次数填 1–999 的整数。',true);return;}
         if(calendar.week(date)!==week){status('该时间不属于正在查看的游戏周，请切换到对应周。',true);return;}
         const row={id:`skill_ledger_event_${id()}`,type:c.types.event,profileId,label:label(p),at,date,count};
-        lastEvent=row.id;persist([row],false,`${label(p)} ＋${count}，已记录。`);
+        lastEvent=row.id;persist(!cache.weeks.has(week)&&slots().some(Boolean)?[row,pool(slots())]:[row],false,`${label(p)} ＋${count}，已记录。`);
         if(!quick)get('amount').value='1';
     }
-    function close(){generation++;ready=false;clearInterval(timer);root()?.remove();}
+    function finishDrag(){
+        if(!drag)return null;
+        const state=drag;drag=null;cancelAnimationFrame(state.frame);
+        state.card.classList.remove('psl-dragging');state.target?.classList.remove('psl-drop');state.ghost?.remove();
+        if(state.handle.hasPointerCapture?.(state.pointer))state.handle.releasePointerCapture(state.pointer);
+        return state;
+    }
+    function reorderDrag(from,to){
+        const shown=slots(),next=c.dragMove(shown,from,to);
+        if(next!==shown)persist([pool(next)],true,`已移到第 ${to+1} 格。`);
+        return next!==shown;
+    }
+    function dragFrame(){
+        if(!drag?.ghost)return;
+        const s=drag,box=root().querySelector('.psl-body'),r=box.getBoundingClientRect(), margin=38;
+        if(s.y>r.bottom-margin&&s.y<r.bottom+24)box.scrollTop+=Math.min(15,Math.ceil((s.y-r.bottom+margin)/2));
+        if(s.y<r.top+margin&&s.y>r.top-24)box.scrollTop-=Math.min(15,Math.ceil((r.top+margin-s.y)/2));
+        const candidate=document.elementFromPoint(s.x,s.y)?.closest('[data-position]'), shown=slots(), to=Number(candidate?.dataset.position);
+        const target=candidate&&get('slots').contains(candidate)&&to!==s.from&&!shown[to]?.locked?candidate:null;
+        if(s.target!==target){s.target?.classList.remove('psl-drop');s.target=target;target?.classList.add('psl-drop');}
+        s.frame=requestAnimationFrame(dragFrame);
+    }
+    function beginDrag(ev){
+        const handle=ev.target.closest('[data-drag]');
+        if(drag||!handle||handle.disabled||ev.button!==0||!ready||!active(generation)||!get('edit').open)return;
+        const from=Number(handle.dataset.drag), card=handle.closest('[data-position]'), slot=slots()[from];
+        if(!card||!slot||slot.locked)return;
+        drag={handle,card,from,slotId:slot.id,week,pointer:ev.pointerId,startX:ev.clientX,startY:ev.clientY};
+        handle.setPointerCapture(ev.pointerId);
+    }
+    function trackDrag(ev){
+        if(drag?.pointer!==ev.pointerId)return;
+        const s=drag;s.x=ev.clientX;s.y=ev.clientY;
+        if(!s.ghost){
+            if(Math.hypot(s.x-s.startX,s.y-s.startY)<5)return;
+            s.ghost=document.createElement('div');s.ghost.className='psl-ghost';s.ghost.textContent=s.card.querySelector('.psl-name').textContent;
+            root().appendChild(s.ghost);s.card.classList.add('psl-dragging');dragFrame();
+        }
+        s.ghost.style.left=`${s.x+10}px`;s.ghost.style.top=`${s.y-37}px`;
+    }
+    function endDrag(ev){
+        if(drag?.pointer!==ev.pointerId)return;
+        const target=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('[data-position]'), s=finishDrag();
+        if(ev.type==='pointerup'&&s.ghost&&ready&&active(generation)&&s.week===week&&slots()[s.from]?.id===s.slotId&&target&&get('slots').contains(target))reorderDrag(s.from,Number(target.dataset.position));
+    }
+    function close(){finishDrag();generation++;ready=false;clearInterval(timer);root()?.remove();}
     async function sync(t=generation){
         if(!ready||!active(t)||!currentCloudUser||syncJob===t)return;
         syncJob=t; const uid=currentCloudUser.id;status('正在同步账号…');
@@ -33804,7 +33871,11 @@ var PokemonSkillLedger = (()=>{
             const next=c.trim(c.reorder(shown,c.totals(cache.events,week,today()).per));persist([pool(next)],true,'已按该周次数重排；锁定位置不变。');return;
         }
         if(act==='carry'){
-            const prev=cache.weeks.get(calendar.shift(week,-7));if(week===thisWeek()&&!cache.weeks.has(week)&&prev?.some(Boolean))persist([pool(prev.slice())],true,'已沿用上周的个体、位置和锁定；次数按本周重新统计。');return;
+            const prev=cache.weeks.get(calendar.shift(week,-7));
+            if(week===thisWeek()&&!cache.weeks.has(week)&&prev?.some(Boolean)){
+                const next=shown.reduce((items,slot)=>slot?c.add(items,slot.id):items,prev.slice());
+                persist([pool(next)],true,'已沿用上周的个体、位置和锁定；次数按本周重新统计。');
+            }return;
         }
         if(act==='add'){
             const p=list.get(get('picker').value);if(!p)return;
@@ -33818,14 +33889,21 @@ var PokemonSkillLedger = (()=>{
             persist([profile(p),pool(c.add(shown,p.profileId))],true,`已保存临时个体 ${alias||species}。`);get('species').value='';get('temp-alias').value='';return;
         }
         if(!slot)return;
+        if(act==='resident'&&week===thisWeek()){
+            const p=list.get(slot.id);if(!p)return;
+            const resident=!p.resident;
+            persist([profile({...p,resident}),...(!cache.weeks.has(week)?[pool(shown)]:[])],true,resident?'已设为每周常驻；之后的新周自动出现。':'已取消常驻；本周位置保留。');return;
+        }
         if(act==='rename'){
             const p=list.get(slot.id);if(!p)return;const alias=prompt('给技能实录里的这个个体起个名字（留空恢复原名）',p.alias||'');
             if(alias!==null)persist([profile({...p,alias:alias.trim().slice(0,36)})],true,'已改名；原有次数不变。');return;
         }
         const next=shown.slice();
         if(act==='lock'){next[i]={...slot,locked:!slot.locked};persist([pool(next)],true,next[i].locked?'位置已锁定。':'位置已解锁。');}
-        if(act==='up'||act==='down'){const moved=c.move(shown,i,i+(act==='up'?-1:1));if(moved!==shown)persist([pool(moved)],true,'位置已更新。');}
-        if(act==='remove'&&!slot.locked){next[i]=null;persist([pool(c.trim(next))],true,'已移出快捷栏；原有记录和个体档案仍保留。');}
+        if(act==='remove'&&!slot.locked){
+            if(list.get(slot.id)?.resident&&week===thisWeek()&&!confirm('只移出本周？这个常驻个体下周仍会自动出现。如果以后也不上场，请先取消常驻。'))return;
+            next[i]=null;persist([pool(c.trim(next))],true,'已移出快捷栏；原有记录和个体档案仍保留。');
+        }
     }
     function render(modal){
         modal.innerHTML=`<style>
@@ -33837,16 +33915,26 @@ var PokemonSkillLedger = (()=>{
         #${modalId} label{display:grid;gap:3px;min-width:0;max-width:100%;font-size:12px;font-weight:700} #${modalId} input,#${modalId} select{height:38px;background:#fff;border:1px solid #bacbd5;border-radius:8px;padding:4px 8px;min-width:0;max-width:100%;font-size:16px} #${modalId} .psl-forms{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:8px} #${modalId} .psl-form-wide{flex:1 1 210px} #${modalId} .psl-form-narrow{flex:0 1 128px} #${modalId} .psl-totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px} #${modalId} .psl-totals div{background:#ecfeff;border-radius:12px;padding:7px 10px;color:#155e75;font-size:12px} #${modalId} .psl-totals strong{display:block;font-size:23px}
         #${modalId} .psl-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:8px 0} #${modalId} .psl-days span{text-align:center;background:#f1f5f9;padding:4px 0;border-radius:7px;font-size:11px} #${modalId} .psl-days strong{display:block;font-size:14px} #${modalId} ul li{display:flex;justify-content:space-between;gap:8px;overflow-wrap:anywhere;font-size:13px;padding:5px 0;border-bottom:1px solid #edf2f7} #${modalId} small{color:#475569} #${modalId} .psl-status{min-height:21px;margin-top:6px}
         #${modalId} .psl-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        #${modalId} .psl-mon{display:flex;gap:6px;align-items:center;min-height:46px} #${modalId} .psl-mon-text{min-width:0} #${modalId} .psl-art{flex:0 0 auto;display:grid;place-items:center;width:46px;height:46px;border-radius:11px;background:#fff} #${modalId} .psl-sprite{width:44px;height:44px;object-fit:contain} #${modalId} .psl-art span i{font-size:19px} #${modalId} .psl-resident{display:inline-block;color:#075c47;background:#d9f8e9;font-size:11px;font-weight:800;padding:0 5px;border-radius:9px;margin-top:3px}
+        #${modalId} button.psl-grip{min-height:40px;min-width:50px;cursor:grab;touch-action:none;user-select:none;white-space:nowrap} #${modalId} button.psl-grip:active{cursor:grabbing} #${modalId} .psl-dragging{opacity:.5} #${modalId} .psl-drop{outline:2px solid #0891b2;outline-offset:-2px;background:#cffafe} #${modalId} .psl-ghost{position:fixed;z-index:2;pointer-events:none;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;background:#155e75;border-radius:9px;padding:6px 9px;font-size:13px;font-weight:800;box-shadow:0 3px 12px #164e6340}
         @media(max-width:540px){#${modalId} .psl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px} #${modalId} .psl-card-bottom{gap:4px} #${modalId} .psl-name{font-size:16px} #${modalId} .psl-card-bottom .psl-sub{font-size:11px} #${modalId} .psl-panel{padding:9px}}
         </style><div class="flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-slate-50 shadow-2xl" style="max-height:94vh;max-height:94dvh" role="dialog" aria-modal="true" aria-labelledby="psl-title"><header class="flex items-center justify-between bg-cyan-900 px-4 py-2 text-white"><div><h2 class="text-xl font-black" id="psl-title">技能发动实录</h2><p class="text-xs text-cyan-100">本周常用个体 · 点一下记一次</p></div><button class="psl-close" type="button" data-act="close" aria-label="关闭">×</button></header><div class="psl-body"><p id="psl-loading" class="psl-note">正在读取本机记录…</p><div id="psl-main" hidden>
         <section class="psl-panel"><div class="psl-row psl-between"><h3 id="psl-week-label"></h3><div class="psl-row"><button type="button" data-act="prev">上周</button><button type="button" data-act="current">本周</button><button type="button" id="psl-next" data-act="next">下周</button></div></div><div class="psl-totals"><div><span id="psl-day-caption"></span><strong id="psl-today-total"></strong></div><div>所选周共记录<strong id="psl-week-total"></strong></div></div></section>
         <section class="psl-panel"><div class="psl-row psl-between"><h3 id="psl-pool-title">本周快捷栏</h3><div class="psl-row"><button type="button" data-act="rank">按该周次数重排</button><button type="button" id="psl-undo" data-act="undo">撤销上一笔</button></div></div><p id="psl-status" role="status" class="psl-note psl-status"></p><button type="button" id="psl-carry" data-act="carry" hidden>沿用上周快捷栏</button><div id="psl-slots" class="psl-grid"></div><p class="psl-note">按发现时刻记；次数只代表实录。游戏日按本机时间 04:00 切换。</p>
-        <details id="psl-edit"><summary>编辑快捷栏</summary><p class="psl-note">锁定后不会因重排或移出其他个体而换位。临时建档可在以后再次添加，不写入毕业库或打工库。</p><div class="psl-forms"><label class="psl-form-narrow">来源<select id="psl-source"><option value="">全部</option><option>毕业库</option><option>打工库</option><option>临时建档</option></select></label><label class="psl-form-wide">筛选个体<input id="psl-search" placeholder="昵称或种类"></label><label class="psl-form-wide">选择个体<select id="psl-picker"></select></label><label class="psl-form-wide">在此使用的名字（可选）<input id="psl-alias" maxlength="36" placeholder="例如奶妈一号"></label><button type="button" id="psl-add" data-act="add">加入快捷栏</button></div><div class="psl-forms"><label class="psl-form-wide">临时个体的种类<input id="psl-species" maxlength="36" placeholder="例如仙子伊布"></label><label class="psl-form-wide">临时个体的名字（可选）<input id="psl-temp-alias" maxlength="36" placeholder="例如蓝色奶妈"></label><button type="button" data-act="temp">建档并加入</button></div></details></section>
+        <details id="psl-edit"><summary>编辑快捷栏</summary><p class="psl-note">按住卡片上的「⠿ 拖动」调整顺序。锁定只固定格子；设为每周常驻后，新的一周自动出现，次数从零开始。临时建档不会写入毕业库或打工库。</p><div class="psl-forms"><label class="psl-form-narrow">来源<select id="psl-source"><option value="">全部</option><option>毕业库</option><option>打工库</option><option>临时建档</option></select></label><label class="psl-form-wide">筛选个体<input id="psl-search" placeholder="昵称或种类"></label><label class="psl-form-wide">选择个体<select id="psl-picker"></select></label><label class="psl-form-wide">在此使用的名字（可选）<input id="psl-alias" maxlength="36" placeholder="例如奶妈一号"></label><button type="button" id="psl-add" data-act="add">加入快捷栏</button></div><div class="psl-forms"><label class="psl-form-wide">临时个体的种类<input id="psl-species" maxlength="36" placeholder="例如仙子伊布"></label><label class="psl-form-wide">临时个体的名字（可选）<input id="psl-temp-alias" maxlength="36" placeholder="例如蓝色奶妈"></label><button type="button" data-act="temp">建档并加入</button></div></details></section>
         <section class="psl-panel"><details><summary>补录时间／一次记多次</summary><div class="psl-forms"><label class="psl-form-wide">个体<select id="psl-manual-profile"></select></label><label class="psl-form-wide">发现时间（本机时区）<input id="psl-when" type="datetime-local"></label><label class="psl-form-narrow">次数<input id="psl-amount" type="number" min="1" max="999" step="1" value="1"></label><button type="button" id="psl-manual-save" data-act="manual">保存这笔</button></div></details></section>
         <section class="psl-panel"><details><summary>每日合计、个体统计与最近记录</summary><div class="psl-days" id="psl-daily"></div><h3>个体统计</h3><ul id="psl-individuals"></ul><h3 class="mt-3">最近记录（最多 20 笔）</h3><ul id="psl-recent"></ul></details></section>
         <div class="psl-row"><p class="psl-note">${currentCloudUser?'登录后随账号同步。':'访客记录仅保存在本机。'}</p>${currentCloudUser?'<button type="button" data-act="sync">立即同步</button>':''}</div></div></div></div>`;
         modal.addEventListener('click',action);get('search').addEventListener('input',()=>fillPicker());get('source').addEventListener('change',()=>fillPicker());
-        get('edit').addEventListener('toggle',()=>{for(const n of get('slots')?.querySelectorAll('[data-edit]')||[])n.hidden=!get('edit').open;});
+        const grid=get('slots');grid.addEventListener('pointerdown',beginDrag);grid.addEventListener('pointermove',trackDrag);
+        for(const type of ['pointerup','pointercancel','lostpointercapture']) grid.addEventListener(type,endDrag);
+        grid.addEventListener('keydown',ev=>{
+            const handle=ev.target.closest('[data-drag]');if(!handle||handle.disabled||!ready||!active(generation)||!['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(ev.key))return;
+            ev.preventDefault();const from=Number(handle.dataset.drag),shown=slots(),step=['ArrowLeft','ArrowUp'].includes(ev.key)?-1:1;
+            let to=from+step;while(shown[to]?.locked)to+=step;
+            if(reorderDrag(from,to))grid.querySelector(`[data-drag="${to}"]`)?.focus();
+        });
+        get('edit').addEventListener('toggle',()=>{if(!get('edit').open)finishDrag();for(const n of grid.querySelectorAll('[data-edit]'))n.hidden=!get('edit').open;});
     }
     function open(){
         close();owner=user();lastDay=today();week=currentWeek=thisWeek();lastEvent='';cache=null;
