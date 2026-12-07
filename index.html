@@ -189,7 +189,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
-                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.02.6</span>
+                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.07.1</span>
                     </div>
                     <p class="text-xs text-slate-400">试验工坊：记录血泪史与多宠综合运势推演</p>
                 </div>
@@ -7405,7 +7405,7 @@ function normalizePlayerBox() {
 
         // 🥕 具体食材资料快照（RaenonX Pokédex，2026-08-14）
         // 旧记录的 foodCombo（AAA/AAB/ABC…）继续作为评分主键；新版只补充具体食材。
-        const POKEMON_INGREDIENT_DATA_VERSION = '2026-11-16';
+        const POKEMON_INGREDIENT_DATA_VERSION = '2026-12-07';
         const POKEMON_SLEEP_INGREDIENTS = {
             1:{name:'粗枝大葱',short:'大葱',traditional:'粗枝大蔥',emoji:'🥬'},2:{name:'品鲜蘑菇',short:'蘑菇',traditional:'品鮮蘑菇',emoji:'🍄'},3:{name:'特选蛋',short:'蛋',traditional:'特選蛋',emoji:'🥚'},
             4:{name:'窝心土豆',short:'土豆',traditional:'窩心洋芋',emoji:'🥔'},5:{name:'特选苹果',short:'苹果',traditional:'特選蘋果',emoji:'🍎'},6:{name:'火辣香草',short:'香草',traditional:'火辣香草',emoji:'🌿'},
@@ -7436,6 +7436,9 @@ function normalizePlayerBox() {
         // RaenonX 2026-11-16：木棉球进化链；妖精属性、食材专长，坚果 / 牛油果 / 番茄。
         POKEMON_INGREDIENT_ROWS.push(["546",546,546,"木棉球","木棉球","Cottonee","ingredient",[20,2,5,7],[19,3,5],[12,7]]);
         POKEMON_INGREDIENT_ROWS.push(["547",547,546,"风妖精","風妖精","Whimsicott","ingredient",[20,2,5,7],[19,3,5],[12,7]]);
+        // RaenonX 2026-12-07：洗翠卡蒂狗进化链，岩石属性，食材为香草／蘑菇／大豆。
+        POKEMON_INGREDIENT_ROWS.push(["7045",7045,7045,"卡蒂狗(洗翠的样子)","卡蒂狗（洗翠的樣子）","Growlithe (Hisuian Form)","skill",[6,1,2,4],[2,2,3],[11,4]]);
+        POKEMON_INGREDIENT_ROWS.push(["7046",7046,7045,"风速狗(洗翠的样子)","風速狗（洗翠的樣子）","Arcanine (Hisuian Form)","skill",[6,1,2,4],[2,2,3],[11,4]]);
         const POKEMON_INGREDIENT_DEX=POKEMON_INGREDIENT_ROWS.map(row=>({id:String(row[0]),pokedexId:Number(row[1]),evoLineId:Number(row[2]),name:row[3],traditionalName:row[4],englishName:row[5],specialty:row[6],slots:{
             1:[{code:'A',ingredientId:row[7][0],qty:row[7][1]}],
             30:[{code:'A',ingredientId:row[7][0],qty:row[7][2]},...(row[8]?[{code:'B',ingredientId:row[8][0],qty:row[8][1]}]:[])],
@@ -7661,6 +7664,10 @@ function normalizePlayerBox() {
                 pokemonDictionary[entry.englishName] = Object.assign({}, pokemonDictionary[standard], { standard });
             }
         });
+        for(const [standard,aliases] of [
+            ['卡蒂狗(洗翠的样子)',['卡蒂狗（洗翠的样子）','洗翠卡蒂狗','卡蒂狗洗翠','Hisuian Growlithe','growlithe-hisui']],
+            ['风速狗(洗翠的样子)',['风速狗（洗翠的样子）','洗翠风速狗','洗翠風速狗','风速狗洗翠','風速狗洗翠','Hisuian Arcanine','arcanine-hisui']]
+        ])for(const alias of aliases)pokemonDictionary[alias]={...pokemonDictionary[standard]};
 
 // ==========================================
 // 🧬 进化阶段权重：用于“总捕捉数校准”的未录入品种分配
@@ -7668,6 +7675,8 @@ function normalizePlayerBox() {
 // 权重设计目标是反映常见捕捉习惯：初始型最多，进化型较少，后段进化/活动/传说更少。
 // ==========================================
 const EVOLUTION_STAGE_META = {
+    "卡蒂狗(洗翠的样子)": { "line": "卡蒂狗(洗翠的样子)", "stage": 0, "familySize": 2 },
+    "风速狗(洗翠的样子)": { "line": "卡蒂狗(洗翠的样子)", "stage": 1, "familySize": 2 },
     "木棉球": { "line": "木棉球", "stage": 0, "familySize": 2 },
     "风妖精": { "line": "木棉球", "stage": 1, "familySize": 2 },
     "梦妖": { "line": "梦妖", "stage": 0, "familySize": 2 },
@@ -13039,6 +13048,8 @@ try {
 } catch (_) {}
 
 const POKEMON_SPRITE_SPECIAL_IDS = {
+    '卡蒂狗(洗翠的样子)': 10229,
+    '风速狗(洗翠的样子)': 10230,
     '六尾(阿罗拉的样子)': 10103,
     '六尾（阿罗拉的样子）': 10103,
     '九尾(阿罗拉的样子)': 10104,
@@ -14013,7 +14024,8 @@ function parsePokemonScreenshotSegmentedResult(regionTexts) {
     const fallbackText = String(regionTexts.full || '');
     const nameText = `${regionTexts.name || ''}\n${fallbackText}`;
     const nameCandidates = getPokemonScreenshotNameCandidates(nameText);
-    const name = nameCandidates[0]?.name || '';
+    const dogForm=resolvePokemonScreenshotHisuianDogForm(nameText,nameCandidates,[],null);
+    const name = dogForm ? dogForm.name : (nameCandidates[0]?.name || '');
     const levelMatch = String(regionTexts.name || fallbackText).match(/(?:lv|l[vw])\.?\s*(\d{1,3})/i);
     const quantities = Array.isArray(regionTexts.quantities) && regionTexts.quantities.length
         ? regionTexts.quantities.slice(0, 3).map(value => {
@@ -14051,6 +14063,7 @@ function parsePokemonScreenshotSegmentedResult(regionTexts) {
     return {
         name,
         nameCandidates,
+        requiresFormConfirmation:!!dogForm?.requiresFormConfirmation,
         level: levelMatch ? Math.max(1, Math.min(100, Number(levelMatch[1]))) : null,
         subskills: subskills.slice(0, 5),
         nature: identifyPokemonScreenshotNature(regionTexts.nature || fallbackText),
@@ -14128,6 +14141,28 @@ function resolvePokemonScreenshotWooperForm(rawName, candidates, ingredientRows)
     return {name:'',note:'截图名字未区分乌波形态，且食材线索不足或冲突。请在上方选择普通乌波或帕底亚乌波（毒系），再确认食材。',requiresFormConfirmation:true};
 }
 
+function resolvePokemonScreenshotHisuianDogForm(rawName, candidates, ingredientRows, mainSkill) {
+    const text=normalizePokemonScreenshotOcrText(rawName);
+    const base=/卡蒂狗|growlithe/.test(text)?'卡蒂狗':(/风速狗|風速狗|arcanine/.test(text)?'风速狗':'');
+    if(!base)return null;
+    const normal=getPokemonIngredientDexEntry(base), regional=getPokemonIngredientDexEntry(base+'(洗翠的样子)');
+    if(!normal||!regional)return null;
+    const addCandidate=(entry,score)=>{
+        const item=candidates.find(x=>x.name===entry.name);
+        if(item)item.score=Math.max(item.score,score);else candidates.push({name:entry.name,score});
+    };
+    addCandidate(normal,920);addCandidate(regional,900);
+    const skill=mainSkill?.confidence==='high'?normalizePokemonScreenshotOcrText(mainSkill.name):'';
+    const selected=/洗翠|hisui|岩石系|岩石属性|岩石屬性/.test(text)||/帮手照应s|幫手照應s|skillfulhelps/.test(skill)?regional:
+        /普通|原种|原種|关都|關都|kanto/.test(text)||/帮手支援s|幫手支援s|extrahelpfuls/.test(skill)?normal:null;
+    const slots=ingredientRows.filter(row=>row?.confidence==='high'&&[30,60].includes(Number(row.unlockLevel)))
+        .map(row=>({level:Number(row.unlockLevel),id:getPokemonScreenshotIngredientIdByName(row.name)})).filter(row=>row.id!=null);
+    const eligible=[normal,regional].filter(entry=>slots.length&&slots.every(row=>(entry.slots[row.level]||[]).some(x=>x.ingredientId===row.id)));
+    const match=selected||(eligible.length===1?eligible[0]:null);
+    if(match){addCandidate(match,2400);candidates.sort((a,b)=>b.score-a.score);return {name:match.name,note:'已根据截图的形态、主技能或食材线索识别，请核对。',requiresFormConfirmation:false};}
+    return {name:'',note:`截图只识别到「${base}」，请先选普通或洗翠形态，再确认食材。`,requiresFormConfirmation:true};
+}
+
 function normalizePokemonScreenshotApiResult(payload) {
     const ai = payload?.result || {};
     const rawName = String(ai?.pokemon?.name || '').trim();
@@ -14139,8 +14174,9 @@ function normalizePokemonScreenshotApiResult(payload) {
     let name = nameCandidates[0]?.name || directEntry?.name || '';
 
     const ingredientRows = Array.isArray(ai.ingredients) ? ai.ingredients : [];
-    const form = resolvePokemonScreenshotWooperForm(rawName,nameCandidates,ingredientRows);
-    if (/乌波|烏波|wooper/i.test(rawName)) name = form.name;
+    const dogForm = resolvePokemonScreenshotHisuianDogForm(rawName,nameCandidates,ingredientRows,ai.mainSkill);
+    const form = dogForm || resolvePokemonScreenshotWooperForm(rawName,nameCandidates,ingredientRows);
+    if (dogForm || /乌波|烏波|wooper/i.test(rawName)) name = form.name;
     const ingredientAt = level => ingredientRows.find(item => Number(item?.unlockLevel) === level) || {};
     const ingredient30 = ingredientAt(30);
     const ingredient60 = ingredientAt(60);
@@ -14207,7 +14243,8 @@ function renderPokemonScreenshotReview(result) {
     const applyBtn = document.getElementById('pokemon-screenshot-apply');
     if (!box) return;
     const candidateNames = result.nameCandidates.length ? result.nameCandidates.map(item => item.name) : POKEMON_INGREDIENT_DEX.slice(0, 1).map(item => item.name);
-    const nameOptions = (result.requiresFormConfirmation ? '<option value="" selected>请选择乌波的形态</option>' : '') + candidateNames.map(name => `<option value="${escapeHtmlAttr(name)}" ${name === result.name ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
+    const formHint=candidateNames.includes('乌波')?'请选择乌波的形态':'请选择宝可梦形态';
+    const nameOptions = (result.requiresFormConfirmation ? `<option value="" selected>${formHint}</option>` : '') + candidateNames.map(name => `<option value="${escapeHtmlAttr(name)}" ${name === result.name ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
     const combo = String(result.foodCombo || 'ABB').padEnd(3, 'B');
     const natureOptions = Object.entries(ALL_AUDIT_NATURES).map(([key, item]) => `<option value="${key}" ${key === result.nature ? 'selected' : ''}>${escapeHtml(item.name)}</option>`).join('');
     const subskills = Array.from({ length: 5 }, (_, index) => result.subskills[index] || 'none');
@@ -14442,7 +14479,7 @@ async function handlePokemonScreenshotFileLocalLegacy(input) {
         if (progress) progress.style.width = '100%';
         const finalSkillCount = result.subskills.filter(key => key !== 'none').length;
         if (status) status.innerHTML = result.requiresFormConfirmation
-            ? '<i class="fa-solid fa-circle-question text-amber-500 mr-1"></i> 已识别到乌波，请先在下方选择普通形态或帕底亚形态（毒系），再确认填入。'
+            ? '<i class="fa-solid fa-circle-question text-amber-500 mr-1"></i> 形态未能确认，请先在下方选择对应形态，再确认填入。'
             : result.name
             ? `<i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i> 已完成分区识别：副技能 ${finalSkillCount}/5，食材槽 ${result.ingredientRecognized}/3，性格${result.nature === 'blank' ? '未识别' : '已识别'}。请核对后再填入。`
             : '<i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1"></i> 没有稳定识别出名字，请换一张更完整清晰的截图。';
@@ -14521,7 +14558,9 @@ async function handlePokemonScreenshotFile(input) {
         if (progress) progress.style.width = '100%';
 
         const skillCount = result.subskills.filter(key => key !== 'none').length;
-        if (status) status.innerHTML = result.name
+        if (status) status.innerHTML = result.requiresFormConfirmation
+            ? '<i class="fa-solid fa-circle-question text-amber-500 mr-1"></i> 形态未能确认，请先在下方选择对应形态，再确认填入。'
+            : result.name
             ? `<i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i> 识别完成：副技能 ${skillCount}/5，食材槽 ${result.ingredientRecognized}/3，性格${result.nature === 'blank' ? '未识别' : '已识别'}。请核对后再填入。`
             : '<i class="fa-solid fa-triangle-exclamation text-amber-500 mr-1"></i> 没有稳定识别出宝可梦名字，请换一张完整清晰的截图。';
     } catch (error) {
@@ -20799,6 +20838,7 @@ const TRAINING_NAP_GIFT_FLEX_CANDY_PER_WEEK = TRAINING_NAP_GIFT_UNIVERSAL_S_PER_
 const TRAINING_NAP_GIFT_TOTAL_CANDY_PER_WEEK = TRAINING_NAP_GIFT_SPECIES_CANDY_PER_WEEK + TRAINING_NAP_GIFT_FLEX_CANDY_PER_WEEK;
 const TRAINING_NAP_GIFT_SHARDS_PER_WEEK = 12000;
 const TRAINING_CANDY_GROUP_OVERRIDES = {
+    '卡蒂狗(洗翠的样子)': '卡蒂狗', '风速狗(洗翠的样子)': '卡蒂狗',
     '乌波(帕底亚的样子)': '乌波', '土王': '乌波',
     '六尾(阿罗拉的样子)': '六尾', '九尾(阿罗拉的样子)': '六尾',
     '皮卡丘(万圣节)': '皮丘', '皮卡丘(佳节)': '皮丘',
@@ -27006,6 +27046,7 @@ function getWeeklyCookingMainSkillInfo(name) {
     const species = normalizeWeeklyCookingSpeciesName(name);
     const fixed = typeof window.getCookingPokemonFixedData === 'function' ? window.getCookingPokemonFixedData(species) : null;
     const mainSkillId = Number(fixed?.mainSkillId) || 0;
+    if (mainSkillId === 42) return { key: 'other', label: '帮手照应S（对队友的收益暂未纳入模拟）', icon: 'fa-hand-sparkles', color: 'cyan' };
     if (mainSkillId === 41) return { key: 'pot', label: '魔法火焰（料理跃进S）', icon: 'fa-fire-flame-curved', color: 'violet', extraTasty: true };
     // 主技能属于物种固定资料。优先读取页面内置的资料站快照，旧的名称清单只作兼容兜底。
     if ([11, 25].includes(mainSkillId)) return { key: 'pot', label: mainSkillId === 25 ? 'Minus（料理强化S）' : '料理强化S', icon: 'fa-fire-burner', color: 'orange' };
@@ -28749,6 +28790,7 @@ async function calculateAndRenderWeeklyCooking() {
     // 已稳定的资料站采样：木棉球20% / 3.5%，风妖精19.9% / 3.8%；活力填充S。
     EMBEDDED_PRODUCTION_ROWS.push([546,4600,0.2,3.5,7,"ingredient"]);
     EMBEDDED_PRODUCTION_ROWS.push([547,2400,0.199,3.8,7,"ingredient"]);
+    EMBEDDED_PRODUCTION_ROWS.push([7045,4400,0.141,4.9,42,"skill"],[7046,2600,0.139,5.1,42,"skill"]);
     const EMBEDDED_RECIPE_LEVEL_ROWS = [[1,0],[2,0.02],[3,0.04],[4,0.06],[5,0.08],[6,0.09],[7,0.11],[8,0.13],[9,0.16],[10,0.18],[11,0.19],[12,0.21],[13,0.23],[14,0.24],[15,0.26],[16,0.28],[17,0.3],[18,0.31],[19,0.33],[20,0.35],[21,0.37],[22,0.4],[23,0.42],[24,0.45],[25,0.47],[26,0.5],[27,0.52],[28,0.55],[29,0.58],[30,0.61],[31,0.64],[32,0.67],[33,0.7],[34,0.74],[35,0.77],[36,0.81],[37,0.84],[38,0.88],[39,0.92],[40,0.96],[41,1],[42,1.04],[43,1.08],[44,1.13],[45,1.17],[46,1.22],[47,1.27],[48,1.32],[49,1.37],[50,1.42],[51,1.48],[52,1.53],[53,1.59],[54,1.65],[55,1.71],[56,1.77],[57,1.83],[58,1.9],[59,1.97],[60,2.03],[61,2.09],[62,2.15],[63,2.21],[64,2.27],[65,2.34],[66,2.39],[67,2.43],[68,2.48],[69,2.52],[70,2.58]];
 
     // 2026-11-16 新坚果料理；基础能量不叠加限时活动倍率。
@@ -30120,6 +30162,7 @@ async function calculateAndRenderWeeklyCooking() {
     POKE_BERRY_ROWS.push([150,11,1]);
     POKE_BERRY_ROWS.push([590,8,1],[591,8,1]);
     POKE_BERRY_ROWS.push([200,14,1],[429,14,1]);
+    POKE_BERRY_ROWS.push([7045,13,1],[7046,13,1]);
     POKE_BERRY_ROWS.push([546,18,1],[547,18,1]);
     const POKE_BERRY=new Map(POKE_BERRY_ROWS.map(row=>[Number(row[0]),{berryId:Number(row[1]),baseCount:Number(row[2])}]));
     // 给实时料理规划复用同一份树果资料，避免另抄一套后逐渐产生差异。
@@ -31935,6 +31978,30 @@ function installSleepEncounterCottoneeData(gameMap,sleepStyleModule,spoModule,po
         if(Array.isArray(noLastList)&&!noLastList.includes(p.id))noLastList.push(p.id);
     });
 }
+function installSleepEncounterHisuianGrowlitheData(gameMap,sleepStyleModule,spoModule,pokedexModule,actModule){
+    const styles=sleepStyleModule?.SLEEP_STYLE,spoData=spoModule?.SPO_DATA,pokedex=pokedexModule?.pokedex;
+    if(!styles||!spoData||!pokedex)throw new Error('洗翠卡蒂狗进化链的睡姿资料所需模块缺失');
+    // RaenonX 7045／7046；固定抽选引擎的安然=2、岩石树果=14、技能专长=3。
+    const entries=[
+        {id:7045,friendship:5,maxcarry:9,helpSpeed:4400,foodPer:14.1,skillPer:4.9,styles:[[962,10,98,140,4],[963,28,552,789,6],[964,51,2785,3976,9],[965,56,4032,5757,10]],unlocks:{green:[[6,1],[10,2],[11,4]],hole:[[2,1],[6,2],[12,3],[10,4]],snow:[[1,1],[5,2],[11,3],[10,4]],greenex:[[0,1],[7,2],[13,3],[15,4]],beachex:[[0,1],[7,2],[13,3],[14,4]]}},
+        {id:7046,friendship:20,maxcarry:17,helpSpeed:2600,foodPer:13.9,skillPer:5.1,styles:[[966,42,1304,1863,8],[967,61,4116,5877,10],[968,79,11309,16144,13],[969,83,15163,21646,14]],unlocks:{green:[[22,1],[26,2],[27,4]],hole:[[18,1],[22,2],[28,3],[23,4]],snow:[[17,1],[21,2],[27,3],[22,4]],greenex:[[10,1],[17,2],[25,3],[26,4]],beachex:[[10,1],[16,2],[23,3],[24,4]]}}
+    ];
+    for(const p of entries){
+        pokedex[p.id]={id:p.id,friendship:p.friendship,sleepType:2,skillType:42,pokeType:3,berryType:14,maxcarry:p.maxcarry,helpSpeed:p.helpSpeed,foodPer:p.foodPer,skillPer:p.skillPer};
+        p.styles.forEach(([internalId,spo_n,exp,shards,candys],i)=>{
+            const star=i+1,id=`${p.id}-id-${star}`;
+            styles[id]={pokeId:p.id,id,star,exp,shards,candys,sleepNameId:star===4?4:internalId};
+            spoData[id]={id:internalId,spo_n};
+        });
+        for(const map of gameMap||[])for(const [index,star] of p.unlocks[map.id]||[]){
+            const list=map.levelList?.[index]?.sleepStyles,id=`${p.id}-id-${star}`;
+            if(!Array.isArray(list))throw new Error(`洗翠卡蒂狗进化链的解锁等级缺失：${map.id}/${index}`);
+            if(!list.includes(id))list.push(id);
+        }
+    }
+    const noLastList=actModule?.SLEEP_CALC_POKEMONS?.noLastList;
+    if(Array.isArray(noLastList)&&!noLastList.includes(7045))noLastList.push(7045);
+}
 function sleepEncounterNum(v,f=0){const n=Number(v);return Number.isFinite(n)?n:f;}
 function sleepEncounterFmt(v,d=0){return Number(v||0).toLocaleString('zh-CN',{maximumFractionDigits:d,minimumFractionDigits:d});}
 function sleepEncounterDexItem(id){return (typeof POKEMON_INGREDIENT_DEX!=='undefined'?POKEMON_INGREDIENT_DEX:[]).find(x=>Number(x.pokedexId)===Number(id))||null;}
@@ -31958,6 +32025,7 @@ async function sleepEncounterLoadModules(){
         installSleepEncounterFoongusData(game.gameMap,sleepStyle,spo,pokedex,act);
         installSleepEncounterMisdreavusData(game.gameMap,sleepStyle,spo,pokedex,act);
         installSleepEncounterCottoneeData(game.gameMap,sleepStyle,spo,pokedex,act);
+        installSleepEncounterHisuianGrowlitheData(game.gameMap,sleepStyle,spo,pokedex,act);
         sleepEncounterModules={gameMap:game.gameMap,getRandomSleepStyle:sleep.getRandomSleepStyle,getLevelIndexByEnergy:sleep.getLevelIndexByEnergy};
         return sleepEncounterModules;
     }catch(error){throw new Error(`资料加载失败，请确认网络可访问 jsDelivr（${error?.message||error}）`);}
