@@ -189,7 +189,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
-                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.13.1</span>
+                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.13.2</span>
                     </div>
                     <p class="text-xs text-slate-400">试验工坊：记录血泪史与多宠综合运势推演</p>
                 </div>
@@ -1821,7 +1821,7 @@ function isHistorySystemLog(log) {
         isTrainingPlannerStateLog(log) || isMealPrepPlannerStateLog(log) ||
         isSleepTypeRecordLog(log) || isSleepTypePlannerStateLog(log) || isEncounterStatisticsLog(log) ||
         log?.type === 'snorlax_energy_point' || log?.type === 'snorlax_energy_settings' ||
-        log?.type === 'weekly_sleep_reward' || log?.type === 'weekly_cuisine_type' || log?.type === 'history_split_lab_plan' || log?.type === 'history_split_day_confirmed' || log?.type === 'history_split_day_skip' || log?.type === 'tool_settings' ||
+        log?.type === 'weekly_sleep_reward' || log?.type === 'weekly_cuisine_type' || log?.type === 'weekend_camp_plan' || log?.type === 'history_split_lab_plan' || log?.type === 'history_split_day_confirmed' || log?.type === 'history_split_day_skip' || log?.type === 'tool_settings' ||
         !!(log && (log.type === 'sleep_week_rhythm_state' || log.type === 'sleep_type_dynamic_config' || log.type === 'live_cooking_state' || log.type === 'live_cooking_meal' || log.type === 'tool_launcher_state' || log.type === 'site_migration_bundle_v1'));
 }
 
@@ -4466,7 +4466,7 @@ function normalizeSleepResearchLogInPlace(log) {
     // 技能实录的 date 是统计归属日，不绑定睡眠研究。
     if (log?.type === 'skill_ledger_event' || log?.type === 'skill_ledger_week' || log?.type === 'skill_ledger_profile') return log;
     // 每周收益是独立流水：觉次是它自己的编号，不生成睡眠研究关联。
-    if (!log || isHistoryDeleteMarker(log) || log.type === 'weekly_sleep_reward' || log.type === 'weekly_cuisine_type' || log.type === 'history_split_lab_plan' || log.type === 'history_split_day_confirmed' || log.type === 'history_split_day_skip' || log.type === 'tool_settings') return log;
+    if (!log || isHistoryDeleteMarker(log) || log.type === 'weekly_sleep_reward' || log.type === 'weekly_cuisine_type' || log.type === 'weekend_camp_plan' || log.type === 'history_split_lab_plan' || log.type === 'history_split_day_confirmed' || log.type === 'history_split_day_skip' || log.type === 'tool_settings') return log;
     if (log.date) log.date = normalizeSleepResearchDateValue(log.date);
     log.session = normalizeSleepResearchSessionValue(log.session || '一觉');
     if (isSleepResearchLog(log)) {
@@ -32653,10 +32653,12 @@ function createWeeklyRhythmCore() {
         const list=[early,late,...anchors];for(let n=Math.ceil(early/60)*60;n<=late;n+=60)list.push(n);
         return [...new Set(list.map(Math.round))].filter(n=>n>=early&&n<=late);
     }
-    function candidate(first,second,index,s,actual=false){
-        const total=first.duration+(second?.duration||0),long=second&&second.duration>first.duration?second:first;
-        const centers=[(long.start+delay(long)+long.duration/2)%DAY];
-        if(second&&second.duration===first.duration)centers.push((second.start+delay(second)+second.duration/2)%DAY);
+    function ratingKeys(row){return (row.mode==='one'?['first']:['first','second']).filter(k=>row[k]?.includeInRating!==false);}
+    function candidate(first,second,index,s,actual=false,keys=['first','second']){
+        const rated=[['first',first],['second',second]].filter(([k,v])=>v&&keys.includes(k)).map(([,v])=>v);
+        const total=rated.reduce((sum,r)=>sum+r.duration,0),longest=Math.max(...rated.map(r=>r.duration));
+        const centers=rated.filter(r=>r.duration===longest).map(r=>(r.start+delay(r)+r.duration/2)%DAY);
+
         const firstScore=score(first.duration,s.base),secondScore=second?Math.min(100-firstScore,score(second.duration,s.base)):0;
         const pref=preferred(s),secondBeforeFirst=!!second&&second.start<first.start;
         return {day:index,first,second,total,centers,firstScore,secondScore,actual,secondBeforeFirst,late:second&&pref!=null?Math.max(0,second.start-pref):0,
@@ -32708,7 +32710,7 @@ function createWeeklyRhythmCore() {
         let generated=0;
         function keep(first,second){
             generated++;
-            const c={...candidate(first,second,index,s,actual1&&(one||actual2)),provisionalScores:given1==null&&!f1,incompleteActual:(!actual1&&firstRaw.status==='actual')||(!one&&!actual2&&secondRaw.status==='actual')};
+            const c={...candidate(first,second,index,s,actual1&&(one||actual2),ratingKeys(row)),provisionalScores:given1==null&&!f1,incompleteActual:(!actual1&&firstRaw.status==='actual')||(!one&&!actual2&&secondRaw.status==='actual')};
             // 两种顺序分别保留，避免同中心、同时长的方案把另一种顺序完全挤掉。
             const key=[Math.round(c.total/30),Math.round(c.centers[0]/30),second&&second.duration>first.duration?2:1,c.secondBeforeFirst?1:0].join(':');
             const old=groups.get(key),penalty=c.late*3+(second?.start||0)*.001;
@@ -32773,11 +32775,16 @@ function createWeeklyRhythmCore() {
         const s=settings(rawSettings);validateSettings(s);
         const totals=[];for(let n=510;n<=s.maxTotal;n+=30)totals.push(n);totals.push(Number(s.maxTotal));
         const centers=[];for(let n=0;n<DAY;n+=30)centers.push(n);
-        for(const row of rows){const a=fixed(row.first),b=fixed(row.second);if(a){centers.push((a.start+delay(a)+a.duration/2)%DAY);if(row.mode==='one')totals.push(a.duration);}if(b)centers.push((b.start+delay(b)+b.duration/2)%DAY);if(a&&b)totals.push(a.duration+b.duration);const g=goal(row.score1);if(g!=null&&Number.isFinite(g)){const nominal=Math.round(g*s.base/100);totals.push(nominal+MIN,nominal*2+2);const start=gameClock(row.first?.start);if(start!=null)centers.push((start+delay(row.first)+nominal/2)%DAY);}}
-        const anchors={totals:[...new Set(totals)],centers:[...new Set(centers)]},days=[],errors=[],pending=[],warnings=[];
-        for(let i=0;i<rows.length;i++)try{const d=dayOptions(rows[i],i,s,anchors);warnings.push(...(d.warnings||[]).map(message=>({index:i,message})));if(d.pending)pending.push(i);else days.push({index:i,...d});progress({stage:'日候选',step:i+1,total:rows.length});await new Promise(r=>setTimeout(r,0));}catch(error){errors.push({index:i,message:error.message});}
-        if(errors.length)return {errors,pending,warnings,plans:[],settings:s};
-        if(!days.length)return {errors:[],pending,warnings,plans:[],settings:s};
+        for(const row of rows){
+            const keys=ratingKeys(row),records=keys.map(k=>fixed(row[k])).filter(Boolean);
+            for(const r of records)centers.push((r.start+delay(r)+r.duration/2)%DAY);
+            if(records.length&&records.length===keys.length)totals.push(records.reduce((sum,r)=>sum+r.duration,0));
+            const g=goal(row.score1);if(keys.includes('first')&&g!=null&&Number.isFinite(g)){const nominal=Math.round(g*s.base/100);if(keys.length===2)totals.push(nominal+MIN,nominal*2+2);else totals.push(nominal);const start=gameClock(row.first?.start);if(start!=null)centers.push((start+delay(row.first)+nominal/2)%DAY);}
+        }
+        const anchors={totals:[...new Set(totals)],centers:[...new Set(centers)]},days=[],errors=[],pending=[],warnings=[],excluded=[];
+        for(let i=0;i<rows.length;i++)try{if(!ratingKeys(rows[i]).length){excluded.push(i);continue;}const d=dayOptions(rows[i],i,s,anchors);warnings.push(...(d.warnings||[]).map(message=>({index:i,message})));if(d.pending)pending.push(i);else days.push({index:i,...d});progress({stage:'日候选',step:i+1,total:rows.length});await new Promise(r=>setTimeout(r,0));}catch(error){errors.push({index:i,message:error.message});}
+        if(errors.length)return {errors,pending,excluded,warnings,plans:[],settings:s};
+        if(!days.length)return {errors:[],pending,excluded,warnings,plans:[],settings:s};
         const modes=[['early','早睡优先'],['second','二觉较长优先'],['short','总计时较短']],plans=[];
         for(const [mode,label]of modes){
             let beam=[[]];
@@ -32794,8 +32801,13 @@ function createWeeklyRhythmCore() {
             if(beam.length&&!errors.length){beam.sort((a,b)=>compare(a,b,mode,s));const path=beam[0];plans.push({mode,label,path,metrics:metrics(path,true,s)});}
         }
         const observed=[];
-        rows.forEach((row,index)=>{if(row.first?.status!=='actual'||(row.mode!=='one'&&row.second?.status!=='actual'))return;const f=fixed(row.first),b=row.mode==='one'?null:fixed(row.second);if(f&&(row.mode==='one'||b))observed.push(candidate({...f,status:'actual'},b?{...b,status:'actual'}:null,index,s,true));});
-        const actualMetrics=metrics(observed,true,s);return {plans,errors,pending,warnings,settings:s,observed:actualMetrics,recovery:prognosis(actualMetrics),knownDays:days.length,approximate:true};
+        rows.forEach((row,index)=>{
+            const sessions=ratingKeys(row).map(k=>row[k]?.status==='actual'?fixed(row[k]):null);
+            if(!sessions.length||sessions.some(r=>!r))return;
+            const longest=Math.max(...sessions.map(r=>r.duration));
+            observed.push({day:index,total:sessions.reduce((n,r)=>n+r.duration,0),centers:sessions.filter(r=>r.duration===longest).map(r=>(r.start+delay(r)+r.duration/2)%DAY),late:0});
+        });
+        const actualMetrics=metrics(observed,true,s);return {plans,errors,pending,excluded,warnings,settings:s,observed:actualMetrics,recovery:prognosis(actualMetrics,rows.length-excluded.length),knownDays:days.length,approximate:true};
     }
     function estimate(row,key,rawSettings={}){
         const s=settings(rawSettings),r=row[key]||{},isSecond=key==='second',f=fixed(r),first=fixed(row.first);
@@ -32832,8 +32844,8 @@ var WeeklyRhythmPlanner=(()=>{
     const duration=n=>n==null?'—':`${Math.floor(n/60)}小时${Math.round(n%60)}分`;
     const deviceZone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Tokyo';}catch(_){return 'Asia/Tokyo';}};
     const validZone=z=>{try{if(!z)return false;new Intl.DateTimeFormat('en',{timeZone:z});return true;}catch(_){return false;}};
-    const freshSession=()=>({status:'planned',start:'',end:'',startMode:'measurement',timeZone:state?.settings?.recordingTimeZone||deviceZone()});
-    function normalizeSession(raw,defaultZone=deviceZone()){return {...freshSession(),...raw,timeZone:raw?.timeZone||(raw?.start||raw?.end?'':defaultZone),startMode:raw?.startMode==='measurement'?'measurement':raw?.startMode==='effective'||raw?.start||raw?.end?'effective':'measurement'};}
+    const freshSession=()=>({status:'planned',includeInRating:true,start:'',end:'',startMode:'measurement',timeZone:state?.settings?.recordingTimeZone||deviceZone()});
+    function normalizeSession(raw,defaultZone=deviceZone()){return {...freshSession(),...raw,includeInRating:raw?.includeInRating!==false,timeZone:raw?.timeZone||(raw?.start||raw?.end?'':defaultZone),startMode:raw?.startMode==='measurement'?'measurement':raw?.startMode==='effective'||raw?.start||raw?.end?'effective':'measurement'};}
     function fresh(w){return {version:1,week:w,settings:core.settings({recordingTimeZone:deviceZone()}),selected:'early',days:Array.from({length:7},()=>({mode:'two',score1:'',score2:'',autoSecond:false,first:{...freshSession(),timeZone:deviceZone()},second:{...freshSession(),timeZone:deviceZone()}})),updatedAt:''};}
     const preferenceKeys=['allowSecondBeforeFirst','ignoreStartWindows','firstEarliest','firstLatest','secondEarliest','secondLatest','preferredSecond','longRule','durationMargin','centerMargin','useRangeCaps','maxDurationRange','maxCenterRange','maxTotal','gap','base','evaluationMode'];
     const preferences=s=>Object.fromEntries(preferenceKeys.filter(k=>s?.[k]!==undefined).map(k=>[k,s[k]]));
@@ -32878,7 +32890,7 @@ var WeeklyRhythmPlanner=(()=>{
     function updateEstimates(index){for(const key of ['first','second']){const node=document.getElementById('wr-estimate-'+index+'-'+key);if(node)node.innerHTML=estimateHtml(state.days[index],key);}}
     function sessionFields(day,index,key,label){
         const r=day[key],data=' data-index="'+index+'" data-session="'+key+'"';
-        return '<div class="wr-session"><label>'+label+'<select'+data+' data-path="'+key+'.status" onchange="WeeklyRhythmPlanner.change(Number(this.dataset.index),this.dataset.path,this.value,true)"><option value="planned" '+(!['actual','started'].includes(r.status)?'selected':'')+'>未完成／时间要求</option><option value="started" '+(r.status==='started'?'selected':'')+'>已开始／预计结束</option><option value="actual" '+(r.status==='actual'?'selected':'')+'>实际已完成（填齐后锁定）</option></select></label><label style="margin-top:6px">录入时区（UTC时差从小到大）<select'+data+' onchange="WeeklyRhythmPlanner.changeTimeZone(Number(this.dataset.index),this.dataset.session,this.value)">'+sleepTimeZoneOptions(r.timeZone,core.shift(week,index),true)+'</select></label><label style="margin-top:6px">开始时间口径<select'+data+' onchange="WeeklyRhythmPlanner.changeStartMode(Number(this.dataset.index),this.dataset.session,this.value)"><option value="measurement" '+(r.startMode==='measurement'?'selected':'')+'>开始计测（前5分钟不计入）</option><option value="effective" '+(r.startMode!=='measurement'?'selected':'')+'>有效入睡（旧记录，不再扣除）</option></select></label><div class="wr-time-pair"><label>'+(r.startMode==='measurement'?'开始计测／选填':'有效入睡／旧口径')+'<input type="time"'+data+' data-path="'+key+'.start" value="'+esc(r.start)+'" oninput="WeeklyRhythmPlanner.change(Number(this.dataset.index),this.dataset.path,this.value)" onchange="WeeklyRhythmPlanner.commit()"></label><label>有效结束／选填<input type="time"'+data+' data-path="'+key+'.end" value="'+esc(r.end)+'" oninput="WeeklyRhythmPlanner.change(Number(this.dataset.index),this.dataset.path,this.value)" onchange="WeeklyRhythmPlanner.commit()"></label></div><div id="wr-estimate-'+index+'-'+key+'" class="wr-info" style="margin-top:8px;background:#f0fdfa;border-radius:8px;padding:8px">'+estimateHtml(day,key)+'</div><button class="wr-button"'+data+' style="margin-top:5px" onclick="WeeklyRhythmPlanner.useEstimate(Number(this.dataset.index),this.dataset.session)">采用预计时间为要求</button><button type="button" class="wr-button"'+data+' style="margin-top:5px;margin-left:5px" onclick="WeeklyRhythmPlanner.recalculateEnd(Number(this.dataset.index),this.dataset.session)">按目标分数重算结束</button><div class="wr-info">改完开始时间后点“重算结束”，会替换旧结束时间；分数封顶时按最短有效时长计算，结束仍可延长。</div></div>';
+        return '<div class="wr-session"><label>'+label+'<select'+data+' data-path="'+key+'.status" onchange="WeeklyRhythmPlanner.change(Number(this.dataset.index),this.dataset.path,this.value,true)"><option value="planned" '+(!['actual','started'].includes(r.status)?'selected':'')+'>未完成／时间要求</option><option value="started" '+(r.status==='started'?'selected':'')+'>已开始／预计结束</option><option value="actual" '+(r.status==='actual'?'selected':'')+'>实际已完成（填齐后锁定）</option></select></label><label style="margin-top:6px;display:flex;align-items:center;gap:6px"><input type="checkbox"'+data+' '+(r.includeInRating!==false?'checked':'')+' onchange="WeeklyRhythmPlanner.change(Number(this.dataset.index),this.dataset.session+\'.includeInRating\',this.checked,true)">计入周评判定</label><label style="margin-top:6px">录入时区（UTC时差从小到大）<select'+data+' onchange="WeeklyRhythmPlanner.changeTimeZone(Number(this.dataset.index),this.dataset.session,this.value)">'+sleepTimeZoneOptions(r.timeZone,core.shift(week,index),true)+'</select></label><label style="margin-top:6px">开始时间口径<select'+data+' onchange="WeeklyRhythmPlanner.changeStartMode(Number(this.dataset.index),this.dataset.session,this.value)"><option value="measurement" '+(r.startMode==='measurement'?'selected':'')+'>开始计测（前5分钟不计入）</option><option value="effective" '+(r.startMode!=='measurement'?'selected':'')+'>有效入睡（旧记录，不再扣除）</option></select></label><div class="wr-time-pair"><label>'+(r.startMode==='measurement'?'开始计测／选填':'有效入睡／旧口径')+'<input type="time"'+data+' data-path="'+key+'.start" value="'+esc(r.start)+'" oninput="WeeklyRhythmPlanner.change(Number(this.dataset.index),this.dataset.path,this.value)" onchange="WeeklyRhythmPlanner.commit()"></label><label>有效结束／选填<input type="time"'+data+' data-path="'+key+'.end" value="'+esc(r.end)+'" oninput="WeeklyRhythmPlanner.change(Number(this.dataset.index),this.dataset.path,this.value)" onchange="WeeklyRhythmPlanner.commit()"></label></div><div id="wr-estimate-'+index+'-'+key+'" class="wr-info" style="margin-top:8px;background:#f0fdfa;border-radius:8px;padding:8px">'+estimateHtml(day,key)+'</div><button class="wr-button"'+data+' style="margin-top:5px" onclick="WeeklyRhythmPlanner.useEstimate(Number(this.dataset.index),this.dataset.session)">采用预计时间为要求</button><button type="button" class="wr-button"'+data+' style="margin-top:5px;margin-left:5px" onclick="WeeklyRhythmPlanner.recalculateEnd(Number(this.dataset.index),this.dataset.session)">按目标分数重算结束</button><div class="wr-info">改完开始时间后点“重算结束”，会替换旧结束时间；分数封顶时按最短有效时长计算，结束仍可延长。</div></div>';
     }
     function changeTimeZone(index,key,value){if(value&&!validZone(value)){showToast('请输入有效时区，例如 Asia/Tokyo、Asia/Shanghai 或 UTC');return;}const r=state.days[index][key];if(r.timeZone&&r.timeZone!==value&&(r.start||r.end)&&!confirm('将更改这觉的时区标记，不自动换算钟面时间；用于联动的实际时刻会改变。确认该时区是录入时的时区吗？')){render();return;}change(index,key+'.timeZone',value,true);}
     function defaultTimeZone(value){
@@ -32937,18 +32949,18 @@ var WeeklyRhythmPlanner=(()=>{
     function policySummary(m,s,known){if(s.evaluationMode==='range')return `兼容个人最大差值模式：总时长 ${m.durationRange.toFixed(1)}／${s.maxDurationRange} 分钟；中央时刻 ${m.centerRange.toFixed(1)}／${s.maxCenterRange} 分钟。不是游戏评级规则。`;
         return `${s.useRangeCaps&&!m.rangeWithin?'不满足个人最大差值限制，不能据此认定游戏标准差不达标':m.status==='safe'?'已纳入日期达到安全目标':m.status==='risk'?'风险参考：未达到安全余量目标':known<7?'当前纳入日期超出参考线，需看剩余日期的补救空间':'当前搜索未找到参考线内方案，仅尽量改善，不能标为达标'}。<strong>总时长标准差 ${m.durationSD.toFixed(1)}／${60-s.durationMargin}分钟；长觉中央时刻标准差 ${m.centerSD.toFixed(1)}／${30-s.centerMargin}分钟</strong>（社区参考60／30分钟）。最大差值 ${m.durationRange.toFixed(1)}／${m.centerRange.toFixed(1)}分钟${s.useRangeCaps?'，另受个人上限约束':'，仅供参考'}；平均总计时 ${duration(m.meanTotal)}。${known<7?'这只是已纳入日期，不是完整周的达标保证。':'仍以游戏实际结算为准。'}`;
     }
-    function recoveryText(result){const m=result.observed,r=result.recovery;if(!m?.count||!r)return '';return `<p class="wr-warn">已完成实录 ${m.count}天：当前总时长／中央时刻标准差 ${m.durationSD.toFixed(1)}／${m.centerSD.toFixed(1)}分钟。${r.remaining?`剩余${r.remaining}天全部能在均值附近补齐时，整周理论最低约 ${r.durationLowerBound.toFixed(1)}／${r.centerLowerBound.toFixed(1)}分钟。${r.safetyPossible?'尚不能排除回到安全目标的可能':r.referencePossible?'已无法回到当前安全目标，但仍可能接近社区参考线':'即使最理想补齐也超出社区参考线，无法只靠后续日期补救'}；这是乐观下界，不是时段可行性证明，需补充剩余日期分数后重算。`:'七天已完成，无法靠新增日期降低本周偏差。'} 实录不会被自动改动；可调整未执行计划，但需自行确认。</p>`;}
+    function recoveryText(result){const m=result.observed,r=result.recovery;if(!m?.count||!r)return '';return `<p class="wr-warn">已完成实录 ${m.count}天：当前总时长／中央时刻标准差 ${m.durationSD.toFixed(1)}／${m.centerSD.toFixed(1)}分钟。${r.remaining?`剩余${r.remaining}天全部能在均值附近补齐时，整周理论最低约 ${r.durationLowerBound.toFixed(1)}／${r.centerLowerBound.toFixed(1)}分钟。${r.safetyPossible?'尚不能排除回到安全目标的可能':r.referencePossible?'已无法回到当前安全目标，但仍可能接近社区参考线':'即使最理想补齐也超出社区参考线，无法只靠后续日期补救'}；这是乐观下界，不是时段可行性证明，需补充剩余日期分数后重算。`:'所有计入周评的日期已完成，无法靠新增日期降低本周偏差。'} 实录不会被自动改动；可调整未执行计划，但需自行确认。</p>`;}
     function show(result){
         const zone=document.getElementById('wr-results'),progress=document.getElementById('wr-progress');if(!zone)return;
         if(progress)progress.textContent='计算完成（近似候选搜索）';
         const warnings=(result.warnings||[]).map(w=>`<p class="wr-info wr-bad">${weekLabels[w.index]}：${esc(w.message)}</p>`).join('');
         if(result.errors.length){zone.innerHTML=warnings+result.errors.map(e=>`<p class="wr-warn">${e.index==null?'':weekLabels[e.index]+'：'}${esc(e.message)}</p>`).join('');return;}
-        if(!result.plans.length){zone.innerHTML=warnings+'<p class="wr-info">先填今天已确定的分数或部分时间即可，整天空白的日期继续保留未定。</p>';return;}
-        const known=result.knownDays,observed=result.observed;
-        zone.innerHTML=warnings+recoveryText(result)+`<p class="wr-warn">目前仅${known}/7天有输入条件（含可能的临时假设，不等于全部已确定）。${known<7?'其余日期保留未定，下面的稳定性不代表整周一定S；每天补充分数后重新规划。':'七天均纳入，但仍以游戏实际结算为准。'}${observed?.count?` 已完整记录实际时间${observed.count}天：总时长最大差值${observed.durationRange?.toFixed(1)}分钟，长觉中心最大差值${observed.centerRange?.toFixed(1)}分钟（最大差值仅为个人参考）。`:''}</p>
+        if(!result.plans.length){zone.innerHTML=warnings+(result.excluded?.length?'<p class="wr-info">有 '+result.excluded.length+' 天的所有觉均不计周评；时间仍保留在上方记录。</p>':'')+'<p class="wr-info">先填今天已确定的分数或部分时间即可，整天空白的日期继续保留未定。</p>';return;}
+        const known=result.knownDays,observed=result.observed,eligible=7-(result.excluded?.length||0);
+        zone.innerHTML=warnings+recoveryText(result)+`<p class="wr-warn">目前仅${known}/${eligible}天有输入条件（含可能的临时假设，不等于全部已确定）。${result.excluded?.length?`另有 ${result.excluded.length} 天仅记录，不计周评。`:``}${known<eligible?'其余日期保留未定，下面的稳定性不代表整周一定S；每天补充分数后重新规划。':'所有参与周评的日期均纳入，但仍以游戏实际结算为准。'}${observed?.count?` 已完整记录实际时间${observed.count}天：总时长最大差值${observed.durationRange?.toFixed(1)}分钟，长觉中心最大差值${observed.centerRange?.toFixed(1)}分钟（最大差值仅为个人参考）。`:''}</p>
         ${result.plans.map(p=>`<section class="wr-panel ${state.selected===p.mode?'wr-selected':''}"><div class="wr-tools"><h4>${p.label}</h4><button class="wr-button ${state.selected===p.mode?'wr-primary':''}" data-mode="${p.mode}" onclick="WeeklyRhythmPlanner.select(this.dataset.mode)">${state.selected===p.mode?'当前参考':'选作当前参考'}</button></div><p class="wr-info ${p.metrics.within?'wr-ok':'wr-bad'}">按已输入${known}天计算：${policySummary(p.metrics,result.settings,known)}</p>
         ${result.settings.evaluationMode==='range'&&p.metrics.within&&(p.metrics.durationRange>=result.settings.maxDurationRange*.85||p.metrics.centerRange>=result.settings.maxCenterRange*.85)?'<p class="wr-warn">此候选接近你设定的最大差值上限。实际入睡／起床偏差可能让结果越线，建议选余量更大的方案。</p>':''}${p.metrics.tieDays?'<p class="wr-warn">含两觉等长日：已按两种可能中心取最不利标准差／差值；游戏具体取哪觉尚未确认，不以此保证S。</p>':''}${p.path.some(row=>row.total>720)?'<p class="wr-info">此方案含超过12小时的日总计时，请权衡计时成本；它不是健康作息建议。</p>':''}
-        <div style="overflow:auto"><table><thead><tr><th>游戏日</th><th>一觉</th><th>二觉</th><th>得分／日总时长</th><th>长觉中心／操作</th></tr></thead><tbody>${state.days.map((day,i)=>{const row=p.path.find(r=>r.day===i);if(!row)return `<tr><td>${weekLabels[i]} ${core.shift(week,i)}</td><td colspan="4">分配未定，暂不安排。新比例输入后再规划。</td></tr>`;const mismatch=(core.score?((day.score1!==''&&Number(day.score1)!==row.firstScore)||(day.mode!=='one'&&day.score2!==''&&Number(day.score2)!==row.secondScore)):false);return `<tr><td>${weekLabels[i]} ${core.shift(week,i)}${row.secondBeforeFirst?'<small>二觉先睡</small>':''}</td><td>${sessionText(row.first)}</td><td>${sessionText(row.second)}</td><td>${row.firstScore}＋${row.secondScore}${row.provisionalScores?'<small class="wr-bad">分数未定，仅为临时试算</small>':''}<small>总时长 ${duration(row.total)}</small>${mismatch?'<small class="wr-bad">实际得分与目标不一致，实际记录未被改动</small>':''}</td><td>${row.centers.map(core.format).join(' 或 ')}<small>${row.second&&row.second.duration>row.first.duration?'二觉较长':row.second&&row.second.duration===row.first.duration?'两觉等长':'一觉较长'}</small>${!row.actual?`<button class="wr-button" data-mode="${p.mode}" data-day="${i}" onclick="WeeklyRhythmPlanner.fixDay(this.dataset.mode,Number(this.dataset.day))">固定此日建议</button>`:''}</td></tr>`;}).join('')}</tbody></table></div></section>`).join('')}
+        <div style="overflow:auto"><table><thead><tr><th>游戏日</th><th>一觉</th><th>二觉</th><th>得分／日总时长</th><th>长觉中心／操作</th></tr></thead><tbody>${state.days.map((day,i)=>{const row=p.path.find(r=>r.day===i);if(!row)return `<tr><td>${weekLabels[i]} ${core.shift(week,i)}</td><td colspan="4">${result.excluded?.includes(i)?'仅记录，不计周评；见上方逐日输入。':'分配未定，暂不安排。新比例输入后再规划。'}</td></tr>`;const mismatch=(core.score?((day.score1!==''&&Number(day.score1)!==row.firstScore)||(day.mode!=='one'&&day.score2!==''&&Number(day.score2)!==row.secondScore)):false);return `<tr><td>${weekLabels[i]} ${core.shift(week,i)}${row.secondBeforeFirst?'<small>二觉先睡</small>':''}</td><td>${sessionText(row.first)}${day.first.includeInRating===false?'<small>不计周评</small>':''}</td><td>${sessionText(row.second)}${row.second&&day.second.includeInRating===false?'<small>不计周评</small>':''}</td><td>${row.firstScore}＋${row.secondScore}${row.provisionalScores?'<small class="wr-bad">分数未定，仅为临时试算</small>':''}<small>计入周评 ${duration(row.total)}</small>${mismatch?'<small class="wr-bad">实际得分与目标不一致，实际记录未被改动</small>':''}</td><td>${row.centers.map(core.format).join(' 或 ')}<small>${row.second&&day.first.includeInRating===false?'仅计二觉':row.second&&day.second.includeInRating===false?'仅计一觉':row.second&&row.second.duration>row.first.duration?'二觉较长':row.second&&row.second.duration===row.first.duration?'两觉等长':'一觉较长'}</small>${!row.actual?`<button class="wr-button" data-mode="${p.mode}" data-day="${i}" onclick="WeeklyRhythmPlanner.fixDay(this.dataset.mode,Number(this.dataset.day))">固定此日建议</button>`:''}</td></tr>`;}).join('')}</tbody></table></div></section>`).join('')}
         <p class="wr-info">“选作参考”不会把预测记成事实。“固定此日建议”只锁定未完成的时间要求；已完成记录保持原样。若几种方案相同，说明当前约束下尚未找到有意义的其他形状，不会为了凑数量伪造差异。</p>`;
         lastResult=result;
     }
@@ -32985,7 +32997,7 @@ var WeeklyRhythmPlanner=(()=>{
     function importWeekendPlans(plans,lines,protectedDates){
         const w=core.monday(plans[0]?.date),snapshot=readWeek(w),prepared=prepareWeekendRhythmImport(snapshot,plans,core,createHistorySplitPlanCore(),protectedDates);
         const notice=prepared.replaced.length?`\n会替换以下日期的未完成计划：${prepared.replaced.join('、')}。`:'';
-        if(!confirm(`把以下方案写入周评作息规划？状态为「未完成／时间要求」，不会记成实录。\n\n${lines.join('\n\n')}${notice}`))return {ok:false,cancelled:true};
+        if(!confirm(`把以下方案写入周评作息规划？状态为「未完成／时间要求」，不会记成实录。${plans.every(p=>p.first.includeInRating===false&&p.second.includeInRating===false)?'\n这些觉默认不计周评，可在周表逐觉切换。':''}\n\n${lines.join('\n\n')}${notice}`))return {ok:false,cancelled:true};
         const id=PREFIX+w,old=historyLogs.find(r=>r?.id===id&&r.type===TYPE),marker=getHistoryDeleteMarkerMap(historyLogs).get(id),previous=Date.parse(snapshot.updatedAt)||0;
         const at=new Date(Math.max(Date.now(),getHistoryLogMergeTime(old)+1,getHistoryLogMergeTime(marker)+1,previous+1)).toISOString();
         prepared.state.updatedAt=at;
@@ -34397,27 +34409,34 @@ function createHistorySplitPlanCore(){
     function confirmed(logs,week=null){const markers=getHistoryDeleteMarkerMap(logs),out=new Map();for(const r of logs||[])if(r?.type===CONFIRMED&&valid(r.plan)&&r.id===confirmedId(r.plan.date)&&(!week||time.normalizeGameWeek(r.plan.date)===week)&&!isHistoryRecordDeletedByMarker(r,markers))out.set(r.plan.date,chooseNewerHistoryLog(out.get(r.plan.date),r));return out;}
     function context(state,date,zone,confirmedDays=new Map()){
         if(!state||state.week!==time.normalizeGameWeek(date))throw Error('本周还没有周评作息记录，请先在周评模块录入参考日。');
-        const s=rhythm.settings(state.settings||{}),target=Math.round((Date.parse(date+'T12:00Z')-Date.parse(state.week+'T12:00Z'))/86400000),anchors=[],occupied=[],pending=[];
+        const s=rhythm.settings(state.settings||{}),target=Math.round((Date.parse(date+'T12:00Z')-Date.parse(state.week+'T12:00Z'))/86400000),anchors=[],occupied=[],pending=[];let excludedDays=0;
         const center=(session,p)=>{const wall=time.wall(session.start+(p.wait+session.effectiveMinutes/2)*60000,zone);return Number(wall.slice(11,13))*60+Number(wall.slice(14,16))+Number(wall.slice(17,19))/60;};
-        for(let i=0;i<7;i++)if(i!==target){const day=time.shift(state.week,i),d=state.days?.[i]||{},record=confirmedDays.get(day),facts=['first','second'].some(k=>['actual','started'].includes(d[k]?.status)),manual=[d.first,...(d.mode==='one'?[]:[d.second])].some(r=>r&&(r.start||r.end)&&r.source!=='history_split_lab');
+        for(let i=0;i<7;i++)if(i!==target){
+            const day=time.shift(state.week,i),d=state.days?.[i]||{},record=confirmedDays.get(day),all=d.mode==='one'?['first']:['first','second'],keys=all.filter(k=>d[k]?.includeInRating!==false);
+            const facts=all.some(k=>['actual','started'].includes(d[k]?.status)),manual=keys.some(k=>d[k]&&(d[k].start||d[k].end)&&d[k].source!=='history_split_lab');
+            for(const key of all.filter(k=>!keys.includes(k))){
+                const r=rhythm.fixed(d[key]),z=time.zone(d[key]?.timeZone);if(!r||!z||(!['started','actual'].includes(d[key].status)&&d[key].source!=='history_split_lab'))continue;
+                const t=time.parse(time.shift(day,Math.floor(r.start/1440))+'T'+rhythm.format(r.start),z);if(Number.isFinite(t))occupied.push({start:t,end:t+(r.duration+rhythm.delay(d[key]))*60000});
+            }
+            if(!keys.length){excludedDays++;continue;}
             // 实录／已开始事实优先。否则只采用明确确认的计划；普通保存及普通导入不会自动变基准。
-            if(!facts&&record){const p=record.plan;if(time.zone(p.zone)!==time.zone(zone))throw Error('已确认日期与本次录入时区不同，请先统一录入时区；常用显示时区不参与计算。');
+            if(!facts&&record&&keys.length===all.length){const p=record.plan;if(time.zone(p.zone)!==time.zone(zone))throw Error('已确认日期与本次录入时区不同，请先统一录入时区；常用显示时区不参与计算。');
                 const a=p.first,b=p.second,centers=a.effectiveMinutes>b.effectiveMinutes?[center(a,p)]:b.effectiveMinutes>a.effectiveMinutes?[center(b,p)]:[center(a,p),center(b,p)];
                 anchors.push({day:i,date:day,total:a.effectiveMinutes+b.effectiveMinutes,centers,actual:false,source:'confirmed',base:p.base,confirmedId:record.id});occupied.push({start:a.start,end:a.end},{start:b.start,end:b.end});continue;
             }
             if(!facts&&!manual){pending.push(i);continue;}
-            const first=rhythm.fixed(d.first),second=d.mode==='one'?null:rhythm.fixed(d.second);
-            const sessions=[['first',first],['second',second]].filter(([,r])=>r);for(const[key,r]of sessions){if(r.duration<90||r.duration>780)throw Error('周评参考日存在无效时长，请先核对。');if(time.zone(d[key].timeZone)!==time.zone(zone))throw Error('严格周评校验需要参考日与本次使用相同录入时区；请先统一周评录入时区。常用显示时区不参与校验。');
+            const sessions=keys.map(k=>[k,rhythm.fixed(d[k])]).filter(([,r])=>r);
+            for(const[key,r]of sessions){if(r.duration<90||r.duration>780)throw Error('周评参考日存在无效时长，请先核对。');if(time.zone(d[key].timeZone)!==time.zone(zone))throw Error('严格周评校验需要参考日与本次使用相同录入时区；请先统一周评录入时区。常用显示时区不参与校验。');
                 const start=time.parse(time.shift(day,Math.floor(r.start/1440))+'T'+rhythm.format(r.start),zone),end=start+(r.duration+rhythm.delay(d[key]))*60000;occupied.push({start,end});}
-            if(!first||d.mode!=='one'&&!second){pending.push(i);continue;}
-            if(second&&first.start<second.end&&second.start<first.end)throw Error('周评参考日两觉重叠，请先核对。');
-            const longest=second&&second.duration>first.duration?second:first,centers=[(longest.start+rhythm.delay(longest)+longest.duration/2)%1440];if(second&&second.duration===first.duration)centers.push((second.start+rhythm.delay(second)+second.duration/2)%1440);
-            anchors.push({day:i,date:day,total:first.duration+(second?.duration||0),centers,actual:d.first.status==='actual'&&(d.mode==='one'||d.second.status==='actual'),source:facts?'weekly-fact':'weekly-fixed',base:Number(s.base)});
+            if(sessions.length!==keys.length){pending.push(i);continue;}
+            const rated=sessions.map(([,r])=>r);if(rated.length===2&&rated[0].start<rated[1].end&&rated[1].start<rated[0].end)throw Error('周评参考日两觉重叠，请先核对。');
+            const longest=Math.max(...rated.map(r=>r.duration)),centers=rated.filter(r=>r.duration===longest).map(r=>(r.start+rhythm.delay(r)+r.duration/2)%1440);
+            anchors.push({day:i,date:day,total:rated.reduce((sum,r)=>sum+r.duration,0),centers,actual:keys.every(k=>d[k].status==='actual'),source:facts?'weekly-fact':'weekly-fixed',base:Number(s.base)});
         }
         if(anchors.length&&(![510,660].includes(Number(s.base))||s.durationMargin===''||s.centerMargin===''||!Number.isFinite(Number(s.durationMargin))||!Number.isFinite(Number(s.centerMargin))||Number(s.durationMargin)<0||Number(s.durationMargin)>59||Number(s.centerMargin)<0||Number(s.centerMargin)>29))throw Error('周评满分时长或安全余量无效，请先核对。');
         if(anchors.length&&(s.evaluationMode==='range'||s.useRangeCaps)&&(s.maxDurationRange===''||s.maxCenterRange===''||!Number.isFinite(Number(s.maxDurationRange))||!Number.isFinite(Number(s.maxCenterRange))))throw Error('已启用的个人最大差值设置不完整，请先核对。');
         const bases=[...new Set(anchors.map(a=>a.base))];if(bases.length>1)throw Error('本周确定日期的满分时长口径不一致，请先核对。');
-        return {enabled:true,evaluationMode:s.evaluationMode,useRangeCaps:s.useRangeCaps,durationMargin:Number(s.durationMargin),centerMargin:Number(s.centerMargin),durationSDLimit:Math.min(59.999,60-Number(s.durationMargin)),centerSDLimit:Math.min(29.999,30-Number(s.centerMargin)),projectedCount:7,phase:anchors.length?'anchored':'free',base:bases[0]||Number(s.base),maxDurationRange:Number(s.maxDurationRange)||0,maxCenterRange:Number(s.maxCenterRange)||0,gap:Number(s.gap),anchors,occupied,pending,sourceUpdatedAt:state.updatedAt||'',week:state.week};
+        return {enabled:true,evaluationMode:s.evaluationMode,useRangeCaps:s.useRangeCaps,durationMargin:Number(s.durationMargin),centerMargin:Number(s.centerMargin),durationSDLimit:Math.min(59.999,60-Number(s.durationMargin)),centerSDLimit:Math.min(29.999,30-Number(s.centerMargin)),projectedCount:7-excludedDays,phase:anchors.length?'anchored':'free',base:bases[0]||Number(s.base),maxDurationRange:Number(s.maxDurationRange)||0,maxCenterRange:Number(s.maxCenterRange)||0,gap:Number(s.gap),anchors,occupied,pending,sourceUpdatedAt:state.updatedAt||'',week:state.week};
     }
     function metrics(plan,strict){
         const d1=plan.first.effectiveMinutes,d2=plan.second.effectiveMinutes,z=plan.zone;
@@ -34435,15 +34454,20 @@ function createHistorySplitPlanCore(){
         if(!valid(plan))throw Error('保存的方案数据不完整，不能写入周评。');
         const w=time.normalizeGameWeek(plan.date);if(state.week!==w)throw Error('周归属不匹配。');const out=copy(state),i=Math.round((Date.parse(plan.date+'T12:00Z')-Date.parse(w+'T12:00Z'))/86400000),old=out.days[i];
         for(const k of ['first','second'])if(['actual','started'].includes(old[k]?.status))throw Error('该日有实际已完成或已开始的觉，不能覆盖。请先在周评中自行核对。');
-        function session(k){const p=plan[k],mode=plan.timeBasis==='effective'||plan.wait!==5?'effective':'measurement',start=p.start+(mode==='effective'?plan.wait*60000:0),text=time.wall(start,plan.zone),end=time.wall(p.end,plan.zone),s={status:'planned',start:text.slice(11,16),end:end.slice(11,16),startMode:mode,timeZone:plan.zone,source:'history_split_lab'};
+        function session(k){const p=plan[k],mode=plan.timeBasis==='effective'||plan.wait!==5?'effective':'measurement',start=p.start+(mode==='effective'?plan.wait*60000:0),text=time.wall(start,plan.zone),end=time.wall(p.end,plan.zone),s={status:'planned',start:text.slice(11,16),end:end.slice(11,16),startMode:mode,timeZone:plan.zone,source:'history_split_lab',includeInRating:p.includeInRating??(old[k]?.includeInRating!==false)};
             const f=rhythm.fixed(s),dayOffset=Math.floor(f.start/1440),expected=time.parse(time.shift(plan.date,dayOffset)+'T'+s.start,plan.zone);
             if(expected!==start||f.duration!==p.effectiveMinutes)throw Error('该方案跨日或等待口径无法无损写入周评，请调整开始时间后重试。');return s;}
         out.days[i]={...old,mode:'two',score1:String(plan.first.score),score2:String(plan.second.score),autoFirst:false,autoSecond:false,first:session('first'),second:session('second')};
+        const replacing=!!(old.score1!==''||old.score2!==''||old.first?.start||old.first?.end||old.second?.start||old.second?.end);
+        if(plan.first.includeInRating===false&&plan.second.includeInRating===false){
+            if(plan.first.start<plan.second.end&&plan.second.start<plan.first.end)throw Error('两觉时间重叠，未写入。');
+            return {state:out,index:i,replacing};
+        }
         const set=rhythm.settings(out.settings||{});if(Number(set.base)!==plan.base)throw Error('周评与方案的满分时长口径不同，请先统一。');
         if(plan.second.start<plan.first.start&&!set.allowSecondBeforeFirst)throw Error('请先在周评开启“允许二觉在一觉前”，再写入此方案。');
         // 不修改全周偏好；直接按现有周评规则检查该日的固定要求。
         const check=rhythm.dayOptions(out.days[i],i,set,{totals:[],centers:[]});if(check.pending||!check.options?.length)throw Error('该方案与周评的每日时长上限、间隔或长觉偏好冲突，请先核对周评设置；未写入。');
-        return {state:out,index:i,replacing:!!(old.score1!==''||old.score2!==''||old.first?.start||old.first?.end||old.second?.start||old.second?.end)};
+        return {state:out,index:i,replacing};
     }
     function saved(logs){const markers=getHistoryDeleteMarkerMap(logs),map=new Map();for(const r of logs||[])if(r?.type===TYPE&&valid(r.plan)&&!isHistoryRecordDeletedByMarker(r,markers))map.set(String(r.id),chooseNewerHistoryLog(map.get(String(r.id)),r));return [...map.values()].sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));}
     function nextUnplannedDate(state,confirmedDays=new Map()){
@@ -34504,6 +34528,18 @@ var HistorySplitLab=(()=>{
                 }
             },
             importPlans:(plans,lines,protectedDates)=>WeeklyRhythmPlanner.importWeekendPlans(plans,lines,protectedDates),
+            savedWeekendPlans:()=>{const markers=getHistoryDeleteMarkerMap(historyLogs);return historyLogs.filter(row=>row?.type==='weekend_camp_plan'&&!isHistoryRecordDeletedByMarker(row,markers)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));},
+            async saveWeekendPlan(snapshot){
+                if(!await ready||!active(t))throw Error('记录未加载或账号已切换。');
+                const at=new Date().toISOString(),key=globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2);
+                historyLogs=mergeHistoryLogs(historyLogs,[{id:'weekend_camp_plan_'+key,type:'weekend_camp_plan',snapshot,createdAt:at,updatedAt:at}]);
+                saveHistoryToLocal();
+                if(await waitForHistoryLargeStorageWrite()===false)return '本机保存尚未确认。';
+                if(!active(t))return '';
+                if(!currentCloudUser)return '周末方案已保存到本机。';
+                try{const saved=await saveHistoryToCloudNow();return saved?.ok?'周末方案已保存并同步到账号。':'周末方案已保存到本机，账号同步未完成。';}
+                catch(_){return '周末方案已保存到本机，账号同步未完成。';}
+            },
             async confirmSaved(){
                 if(await waitForHistoryLargeStorageWrite()===false)return '已尝试写入，本机保存尚未确认，请到周评核对后再操作。';
                 if(!active(t))return '';
@@ -34660,7 +34696,7 @@ function prepareWeekendRhythmImport(state,plans,core,adapter,protectedDates=new 
     }
     segments.sort((a,b)=>a.start-b.start);
     const gap=Number(core.settings(next.settings||{}).gap)*60000;
-    for(let i=1;i<segments.length;i++)if(segments[i].start<segments[i-1].end+gap)throw Error('所选方案之间的间隔不满足周评设置；未写入任何一天。');
+    for(let i=1;i<segments.length;i++)if(segments[i].start<segments[i-1].end+(segments[i-1].includeInRating===false||segments[i].includeInRating===false?0:gap))throw Error('所选方案之间的间隔不满足周评设置；未写入任何一天。');
     return {state:next,replaced};
 }
 
@@ -34695,12 +34731,12 @@ function createWeekendCampPlannerCore(time,count){
         return [Math.ceil(Math.max(s.lo,previous?starts[i-1]+previous.length+plan.gap:-Infinity)),Math.floor(Math.min(s.hi,(i+1<starts.length?starts[i+1]-plan.gap:plan.before)-s.length))];
     }
     function toRhythmPlans(plan,starts,dates,input){
-        if(input.reportAfterSwitch)throw Error('这批觉是在换岛后补录，旧周周评已经结算，不写入。');
+
         return dates.map(date=>{
             const sessions=plan.slots.map((row,i)=>({...row,start:starts[i]*MIN,end:(starts[i]+row.length)*MIN})).filter(row=>row.date===date);
             if(sessions.length!==2||sessions.some(row=>row.actual)||sessions[0].zone!==sessions[1].zone)throw Error(`${date} 含已录或无法完整转换的时段，不可写入。`);
-            if(Number.isFinite(input.switchAt)&&sessions.some(row=>row.end>=input.switchAt))throw Error(`${date} 有觉来不及在换岛前提交，不写入旧周周评。`);
-            const toSession=row=>({start:row.start,end:row.end,effectiveMinutes:row.length-input.wait,score:row.score,count:row.count,energy:row.energy});
+            if(!input.reportAfterSwitch&&Number.isFinite(input.switchAt)&&sessions.some(row=>row.end>=input.switchAt))throw Error(`${date} 有觉来不及在换岛前提交，不写入旧周周评。`);
+            const toSession=row=>({start:row.start,end:row.end,effectiveMinutes:row.length-input.wait,includeInRating:!input.reportAfterSwitch,score:row.score,count:row.count,energy:row.energy});
             return {schema:1,date,week:time.normalizeGameWeek(date),zone:sessions[0].zone,base:input.base,wait:input.wait,timeBasis:'measurement',first:toSession(sessions.find(r=>r.first)),second:toSession(sessions.find(r=>!r.first))};
         });
     }
@@ -34821,7 +34857,14 @@ function createWeekendCampPlannerCore(time,count){
         });
         return {plans,expires,final,estimated:input.finalEnergy==null&&(newest?.time!==switchAt),sundayCamp:!!sundayCamp,windows};
     }
-    return {propose,slider,timeline,dateIn,hits,toRhythmPlans};
+    function restoreSnapshot(s){
+        const p=s?.plan,input=s?.input,zone=time.zone(s?.fields?.display),stop=p?.before;
+        if(s?.schema!==1||!zone||!input||time.normalizeGameWeek(s.sunday)!==input.week||!Number.isFinite(stop)||![input.opened,input.switchAt,input.submit,s.result?.expires,s.result?.final].every(Number.isFinite)||!Number.isFinite(p?.gap)||p?.slots?.length!==4||s.chosen?.length!==4)throw Error('请选择有效的已保存方案。');
+        const dates=[time.shift(s.sunday,-1),s.sunday];
+        if(!dates.every(date=>p.slots.filter(r=>r?.date===date&&r.first===true).length===1&&p.slots.filter(r=>r?.date===date&&r.first===false).length===1)||!p.slots.every((r,i)=>Number.isFinite(s.chosen[i])&&time.zone(r.zone)&&s.chosen[i]>=r.lo&&s.chosen[i]<=r.hi&&r.length>0&&s.chosen[i]+r.length<=stop&&(!i||s.chosen[i]>=s.chosen[i-1]+p.slots[i-1].length+p.gap)))throw Error('保存的时间不完整或重叠，无法载入。');
+        return {zone,plan:p,input,chosen:s.chosen.slice()};
+    }
+    return {propose,slider,timeline,dateIn,hits,toRhythmPlans,restoreSnapshot};
 }
 
 const WeekendCampPlanner = (()=>{
@@ -34905,9 +34948,10 @@ const WeekendCampPlanner = (()=>{
         <label style="display:flex;align-items:center;gap:7px;margin-top:9px"><input type="checkbox" data-wc="replay">回放已录周末（已录时间只画在图上，不限制模拟）</label>
         <p data-wc="expiry" class="wc-note"></p><p class="wc-note">默认按换岛后补录：即使睡眠时段早于换岛，旧周也已经结算。选择换岛前提交时，会把可选时段截到换岛前；遇见数和露营的估算口径不变。回放只作对照，不会改写实录。</p>
         <button type="button" data-wc="run">比较周末补录方案</button><p data-wc="status" class="wc-note" role="status"></p>
+         <div class="hl-flex"><label>已保存的周末方案<select data-wc="saved-list"><option value="">选择方案</option></select></label><button type="button" data-wc="load-saved">载入所选方案</button></div>
         <section data-wc="tune" class="wc-tune" hidden><h3>调整结果的一觉／二觉分数</h3><p class="wc-note">松手即按上方策略重算，下方的起点滑条仍可继续调整。</p><div class="wc-form">${[['sat-first','周六'],['sun-first','周日']].map(([key,day])=>`<div><div class="wc-tune-head"><strong data-wc="${key}-ratio"></strong><button type="button" data-wc-score-auto="${key}">自动</button></div><input data-wc-score-tune="${key}" type="range" min="18" max="99" step="1" aria-label="调整${day}一觉和二觉分数"></div>`).join('')}</div><p data-wc="tune-status" class="wc-note" role="status"></p></section><div data-wc="output" class="wc-out"></div></div>`;
         const get=k=>host.querySelector(`[data-wc="${k}"]`), val=k=>get(k).value, status=s=>{get('status').textContent=s;};
-        let result=null,activePlan=null,chosen=[],cfg=null,rev=0,displayZone=initialZone,transferring=false;
+        let result=null,activePlan=null,chosen=[],cfg=null,rev=0,displayZone=initialZone,transferring=false,saving=false;
         const alias={
             '东京':TOKYO,'東京':TOKYO,'日本':TOKYO,'japan':TOKYO,'tokyo':TOKYO,'jst':TOKYO,
             '帕果帕果':PAGO,'pago pago':PAGO,'pago':PAGO,'美属萨摩亚':PAGO,
@@ -34933,7 +34977,46 @@ const WeekendCampPlanner = (()=>{
         autoDates();
         get('toggle').addEventListener('click',()=>{
             const open=get('content').hidden;get('content').hidden=!open;get('toggle').setAttribute('aria-expanded',String(open));get('toggle').textContent=`周末补录 · 露营券（${open?'开':'关'}）`;
+            if(open)void deps.ready().then(ready=>{if(ready&&host.isConnected)renderSavedWeekend();});
         });
+        const savedFields=['display','sunday','opened','switch','submit','energy','sat-zone','sun-zone','zone','sat-first','sun-first','island','bonus','base','gap','wait','sat-order','sun-order','strategy','rating'];
+        function renderSavedWeekend(selected=val('saved-list')){
+            const rows=deps.savedWeekendPlans().filter(r=>r.snapshot?.schema===1),list=get('saved-list');
+            list.innerHTML='<option value="">选择方案</option>'+rows.map(r=>{
+                const s=r.snapshot,dates=[time.shift(s.sunday,-1),s.sunday],parts=dates.map(d=>s.plan?.slots?.filter(x=>x.date===d).sort((a,b)=>Number(b.first)-Number(a.first)).map(x=>x.score).join('＋')||'—');
+                return `<option value="${e(r.id)}">${e(s.sunday)} · 周六 ${e(parts[0])}／周日 ${e(parts[1])} · ${e(fmt(Date.parse(r.updatedAt),displayZone))}</option>`;
+            }).join('');
+            list.value=rows.some(r=>r.id===selected)?selected:'';
+        }
+        async function saveWeekend(button){
+            if(!activePlan||!cfg||saving||!deps.active())return;
+            const p=activePlan, fields=Object.fromEntries(savedFields.map(k=>[k,val(k)]));
+            const snapshot={schema:1,sunday:cfg.sunday,plan:p,chosen:chosen.slice(),fields,replay:cfg.replay,
+                input:{week:cfg.week,opened:cfg.opened,switchAt:cfg.switchAt,submit:cfg.submit,reportAfterSwitch:cfg.reportAfterSwitch,base:cfg.base,wait:cfg.wait},
+                result:{expires:result.expires,final:result.final,estimated:result.estimated}};
+            saving=true;button.disabled=true;
+            try{
+                const msg=await deps.saveWeekendPlan(snapshot);if(!deps.active()||!host.isConnected)return;
+                renderSavedWeekend(deps.savedWeekendPlans()[0]?.id||'');status(msg);
+                const note=get('save-note');if(note&&activePlan===p&&snapshot.chosen.every((value,i)=>chosen[i]===value))note.textContent=msg;
+            }catch(error){if(deps.active())status('没能保存方案：'+error.message);}
+            finally{saving=false;if(button.isConnected)button.disabled=false;}
+        }
+        async function loadWeekend(){
+            if(!await deps.ready()||!host.isConnected||!deps.active())return;
+            try{
+                const row=deps.savedWeekendPlans().find(r=>r.id===val('saved-list')),s=row?.snapshot,p=s?.plan, input=s?.input;
+                const {zone,chosen:savedStarts}=core.restoreSnapshot(s);
+
+                for(const k of savedFields)if(typeof s.fields[k]==='string')get(k).value=s.fields[k];
+                displayZone=zone;get('replay').checked=!!s.replay;invalidate();syncScoreHints();
+                cfg={...input,sunday:s.sunday,replay:!!s.replay,recorded:actuals(input.week)};
+                result=s.result;activePlan=p;chosen=savedStarts;
+                get('output').innerHTML=`<div class="hl-rule">已载入保存时的方案。旧岛最终能量：<strong>${num(result.final)}</strong>。如需按最新能量重算，请点上方「比较周末补录方案」。</div><h3 class="mt-2">${e(p.label)}</h3><div data-wc="preview"></div>`;
+                syncTune();paint();status('已载入保存的周末方案。');
+            }catch(error){status(error.message);}
+        }
+        get('load-saved').addEventListener('click',()=>void loadWeekend());
         function invalidate(){
             if(result||cfg)status('输入已更改，请重新比较。');
             rev++;result=null;activePlan=null;cfg=null;get('output').replaceChildren();get('tune').hidden=true;get('tune-status').textContent='';
@@ -35034,8 +35117,8 @@ const WeekendCampPlanner = (()=>{
             const unknown=p.slots.filter(s=>s.unknown).length;
             const days=[['周六',time.shift(cfg.sunday,-1)],['周日',cfg.sunday]];
             const after=cfg.reportAfterSwitch?'<p class="hl-rule">换岛后补录：周六和周日都不计入旧周周评。</p>':'';
-            const transferHtml=after+(cfg.replay?'<p class="wc-note">回放只作对照，不能写入周评。</p>':cfg.reportAfterSwitch?'':`<div class="wc-tune"><h3>写入周评计划</h3><p class="wc-note">按当前滑条写成「未完成／时间要求」。只有计划在换岛前完成并提交的日期可以写入。</p><div class="hl-flex">${days.map(([day,date])=>`<button type="button" data-wc-write="${date}">仅写入${day}</button>`).join('')}<button type="button" data-wc-write="both">写入周六和周日</button><button type="button" data-wc-view hidden>查看周评</button></div><p class="wc-note" data-wc-write-why></p><p class="wc-note" data-wc-write-status role="status"></p></div>`);
-            preview.innerHTML=`<div class="wc-kpi"><span class="wc-chip">基础遇见 ${p.base} 只${unknown?`（另有 ${unknown} 觉缺能量，未计）`:''}</span><span class="wc-chip wc-camp">预计露营 +${p.campCount}</span></div><div class="wc-table">${p.slots.map((s,i)=>{
+            const transferHtml=after+(cfg.replay?'<p class="wc-note">回放只作对照，不能写入周评。</p>': `<div class="wc-tune"><h3>写入周评作息表</h3><p class="wc-note">按当前滑条写成「未完成／时间要求」。${cfg.reportAfterSwitch?'写入后默认不计周评，可逐觉修改。':'换岛前提交的方案默认计入周评。'}</p><div class="hl-flex">${days.map(([day,date])=>`<button type="button" data-wc-write="${date}">仅写入${day}</button>`).join('')}<button type="button" data-wc-write="both">写入周六和周日</button><button type="button" data-wc-view hidden>查看周评</button></div><p class="wc-note" data-wc-write-why></p><p class="wc-note" data-wc-write-status role="status"></p></div>`);
+            preview.innerHTML=`<div class="hl-flex"><button type="button" data-wc-save>保存当前周末方案</button><span class="wc-note" data-wc="save-note" role="status"></span></div><div class="wc-kpi"><span class="wc-chip">基础遇见 ${p.base} 只${unknown?`（另有 ${unknown} 觉缺能量，未计）`:''}</span><span class="wc-chip wc-camp">预计露营 +${p.campCount}</span></div><div class="wc-table">${p.slots.map((s,i)=>{
                 const label=`${s.date===cfg.sunday?'周日':'周六'}${s.first?'一':'二'}觉`;
                 return `<section class="wc-slot"><strong>${label}${s.actual?' · 已录锁定':''} · ${s.score} 分 · ${s.unknown?'无法估计遇见数':`${s.count} 只`}${s.camp?' ＋预计露营 1 只':''}</strong><span>${e(s.zone)} · 能量 ${s.energy==null?'无节点':num(s.energy)}</span><div data-wc-slot="${i}"></div><span class="wc-chip wc-camp" data-wc-after-switch="${i}" hidden>跨过换岛，不计旧周周评</span>${s.actual?'':`<label>调整${label}起点<input data-wc-slider="${i}" type="range" step="1"></label><small data-wc-range="${i}"></small>`}</section>`;
             }).join('')}</div>${transferHtml}<h3 class="mt-3">近 7 天睡眠图谱 · ${e(displayZone)}</h3><p class="wc-note">灰色空心：已录；实心紫色：模拟；浅黄底：券有效；橙虚线：换岛；粉虚线：到期。${cfg.replay?'回放里，旧记录与模拟并排对照，重合不标红。':'红框：记录重合。'}每列是 04:00 到次日 04:00。</p><div data-wc="plot"></div><p data-wc="detail" role="status" class="wc-detail">点柱子查看游戏归属日和要填的时间。</p>`;
@@ -35043,9 +35126,10 @@ const WeekendCampPlanner = (()=>{
         }
         host.addEventListener('click',event=>{
             const button=event.target.closest?.('[data-wc-write]');if(button)void writeRhythm(button);
+            const save=event.target.closest?.('[data-wc-save]');if(save)void saveWeekend(save);
         });
         async function writeRhythm(button){
-            if(transferring||!activePlan||!cfg||cfg.replay||cfg.reportAfterSwitch||!host.isConnected||!deps.active())return;
+            if(transferring||!activePlan||!cfg||cfg.replay||!host.isConnected||!deps.active())return;
             const selection=activePlan, settings=cfg, timeSnapshot=chosen.slice(), chosenWeek=cfg.week;
             const dates=button.dataset.wcWrite==='both'?[time.shift(cfg.sunday,-1),cfg.sunday]:[button.dataset.wcWrite];
             if(dates.some(date=>![time.shift(cfg.sunday,-1),cfg.sunday].includes(date)))return;
@@ -35059,7 +35143,8 @@ const WeekendCampPlanner = (()=>{
                 if(!current()||timeSnapshot.some((n,i)=>n!==chosen[i])){feedback('方案已变化，请按当前方案重新点击写入。');return;}
                 const plans=core.toRhythmPlans(selection,timeSnapshot,dates,settings),zone=displayZone;
                 const lines=plans.map(p=>`${p.date} · ${p.zone} · ${p.first.score}＋${p.second.score} 分\n`+[['一觉',p.first],['二觉',p.second]].map(([name,s])=>`${name} ${fmt(s.start,p.zone)} ～ ${fmt(s.end,p.zone)}${p.zone===zone?'':`（常驻 ${fmt(s.start,zone)} ～ ${fmt(s.end,zone)}）`}`).join('\n'));
-                const protectedDates=new Set(actuals(chosenWeek).map(r=>r.date));
+                const recent=actuals(chosenWeek),protectedDates=new Set(recent.map(r=>r.date));
+                if(plans.some(p=>[p.first,p.second].some(slot=>recent.some(r=>r.date!==p.date&&core.hits(slot,r)))))throw Error('所选时段与最新睡眠实录重叠，未写入。');
                 const reply=deps.importPlans(plans,lines,protectedDates);
                 if(!reply?.ok){feedback('已取消，周评未修改。');return;}
                 written=true;feedback('已写入周评计划，正在确认保存…');
@@ -35086,7 +35171,7 @@ const WeekendCampPlanner = (()=>{
             if(rules){
                 const notes=[];
                 for(const day of [time.shift(cfg.sunday,-1),cfg.sunday]){
-                    const slots=scheduled.filter(s=>s.date===day),existing=slots.some(s=>s.actual),late=slots.some(s=>s.end>=cfg.switchAt),button=preview.querySelector(`[data-wc-write="${day}"]`);
+                    const slots=scheduled.filter(s=>s.date===day),existing=slots.some(s=>s.actual),late=!cfg.reportAfterSwitch&&slots.some(s=>s.end>=cfg.switchAt),button=preview.querySelector(`[data-wc-write="${day}"]`);
                     if(existing||late)notes.push(`${day}：${existing?'已有实录':'至少一觉跨过换岛'}，不能写入。`);
                     button.disabled=transferring||existing||late;
                 }
