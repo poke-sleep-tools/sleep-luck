@@ -189,7 +189,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
-                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.13.2</span>
+                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.14.1</span>
                     </div>
                     <p class="text-xs text-slate-400">试验工坊：记录血泪史与多宠综合运势推演</p>
                 </div>
@@ -34725,15 +34725,38 @@ function createWeekendCampPlannerCore(time,count){
         }
         return out;
     }
-    function slider(plan,starts,i){
+    function sliderRanges(plan,starts,i){
         const s=plan.slots[i],previous=plan.slots[i-1];
-        if(s.actual)return [s.lo,s.lo];
-        return [Math.ceil(Math.max(s.lo,previous?starts[i-1]+previous.length+plan.gap:-Infinity)),Math.floor(Math.min(s.hi,(i+1<starts.length?starts[i+1]-plan.gap:plan.before)-s.length))];
+        if(s.actual)return [[s.lo,s.lo]];
+        const earliest=Math.ceil(previous?starts[i-1]+previous.length+plan.gap:-Infinity),latest=Math.floor((i+1<starts.length?starts[i+1]-plan.gap:plan.before)-s.length);
+        const ranges=[];
+        for(const b of s.bands||[s]){
+            const lo=Math.max(b.lo,earliest),hi=Math.min(b.hi,latest);
+            if(lo>hi)continue;
+            const last=ranges.at(-1);
+            if(last&&lo<=last[1]+1)last[1]=Math.max(last[1],hi);
+            else ranges.push([lo,hi]);
+        }
+        return ranges;
+    }
+    function selectStart(plan,starts,i,value){
+        let best=starts[i],distance=Infinity;
+        for(const [lo,hi] of sliderRanges(plan,starts,i)){
+            const x=Math.max(lo,Math.min(hi,Math.round(value))),d=Math.abs(x-value);
+            if(d<distance||d===distance&&x>best){best=x;distance=d;}
+        }
+        return best;
+    }
+    function sampleSlot(s,start,bonus=1){
+        const b=(s.bands||[s]).find(r=>start>=r.lo&&start<=r.hi);
+        if(!b)throw Error('所选起点已超出可行区间。');
+        const {energy,count,camp}=b;
+        return {...s,energy,count,camp,power:energy==null?null:Math.floor(energy*s.score*bonus)};
     }
     function toRhythmPlans(plan,starts,dates,input){
 
         return dates.map(date=>{
-            const sessions=plan.slots.map((row,i)=>({...row,start:starts[i]*MIN,end:(starts[i]+row.length)*MIN})).filter(row=>row.date===date);
+            const sessions=plan.slots.map((row,i)=>({...sampleSlot(row,starts[i],plan.bonus??input.bonus),start:starts[i]*MIN,end:(starts[i]+row.length)*MIN})).filter(row=>row.date===date);
             if(sessions.length!==2||sessions.some(row=>row.actual)||sessions[0].zone!==sessions[1].zone)throw Error(`${date} 含已录或无法完整转换的时段，不可写入。`);
             if(!input.reportAfterSwitch&&Number.isFinite(input.switchAt)&&sessions.some(row=>row.end>=input.switchAt))throw Error(`${date} 有觉来不及在换岛前提交，不写入旧周周评。`);
             const toSession=row=>({start:row.start,end:row.end,effectiveMinutes:row.length-input.wait,includeInRating:!input.reportAfterSwitch,score:row.score,count:row.count,energy:row.energy});
@@ -34780,10 +34803,10 @@ function createWeekendCampPlannerCore(time,count){
             }
             return {date,zone,segments};
         }
-        function ranges(day,score,length,first,floorAt){
+        function ranges(day,score,length,first){
             const limit=cutoff-length,results=[];
             for(const b of day.segments){
-                const l=Math.max(b.lo,Math.ceil(floorAt)),h=Math.min(b.hi,limit);if(l>h)continue;
+                const l=b.lo,h=Math.min(b.hi,limit);if(l>h)continue;
                 const band=[[l,h,false]];
                 if(first)band.splice(0,1,[l,Math.min(h,ceil(opened)-1),false],[Math.max(l,ceil(opened)),Math.min(h,ceil(expires)-1),true],[Math.max(l,ceil(expires)),h,false]);
                 for(const [lo,hi,camp] of band){
@@ -34799,8 +34822,8 @@ function createWeekendCampPlannerCore(time,count){
             return results;
         }
         const duration=s=>Math.max(90,Math.ceil((s-.5)*base/100-1e-9));
-        function options(day,floorAt,keepEnergy=false,fixedScore=null,order='auto'){
-            const out=new Map(), high=new Map();
+        function options(day,sundaySide,fixedScore=null,order='auto'){
+            const groups=new Map();
             const facts=fixedByDate.get(day.date)||{}, firstPoint=facts.first?(measuredPoints(facts.first)??natural(facts.first)):fixedScore;
             function fixed(row,points,first){
                 const energy=nodes.findLast(n=>n.time<=row.start)?.energy??null, knownCount=Number.isSafeInteger(row.encounters)&&row.encounters>=0?row.encounters:null;
@@ -34812,44 +34835,65 @@ function createWeekendCampPlannerCore(time,count){
                 if(!facts.first&&Math.min(100,Math.round(a/base*100))!==points)continue;
                 const recorded2=facts.second?(measuredPoints(facts.second)??Math.min(100-points,natural(facts.second))):null;
                 if(facts.second&&!facts.first&&points+recorded2!==100)continue;
-                const first=facts.first?[fixed(facts.first,points,true)]:ranges(day,points,a+wait,true,floorAt);
-                const second=facts.second?[fixed(facts.second,recorded2,false)]:points<100?ranges(day,100-points,b+wait,false,floorAt):[];
+                const first=facts.first?[fixed(facts.first,points,true)]:ranges(day,points,a+wait,true);
+                const second=facts.second?[fixed(facts.second,recorded2,false)]:points<100?ranges(day,100-points,b+wait,false):[];
                 const orders=order==='21'?[[second,first]]:order==='12'||!reverse?[[first,second]]:[[first,second],[second,first]];
                 for(const [early,late] of orders){
                     for(const x of early)for(const y of late){
-                        if(x.lo<floorAt)continue;
                         const earliest=Math.max(y.lo,x.lo+x.length+gap), start=y.actual?earliest:Math.ceil(earliest),end=start+y.length;
                         if(start>y.hi||end>cutoff)continue;
-                        const total=x.count+y.count,camp=x.camp||y.camp,key=total+':'+camp,co=out.get(key),startEnergy=(x.first?x:y).energy;
-                        const value={slots:[x,y],end,base:total,camp,startEnergy};
-                        if(!co||end<co.end||end===co.end&&startEnergy>co.startEnergy)out.set(key,value);
-                        const bestEnergy=high.get(key);
-                        if(keepEnergy&&(!bestEnergy||startEnergy>bestEnergy.startEnergy||startEnergy===bestEnergy.startEnergy&&end<bestEnergy.end))high.set(key,value);
+                        const total=x.count+y.count,camp=x.camp||y.camp,key=total+':'+camp;
+                        const latest=Math.min(x.hi,y.hi-x.length-gap), boundary=sundaySide?-(x.actual?latest:Math.floor(latest)):end;
+                        const power=Math.floor((x.energy??0)*x.score*bonus)+Math.floor((y.energy??0)*y.score*bonus);
+                        if(!groups.has(key))groups.set(key,new Map());
+                        const group=groups.get(key),prior=group.get(boundary);
+                        if(!prior||power>prior.power)group.set(boundary,{slots:[x,y],end,base:total,camp,power,boundary});
                     }
                 }
             }
-            return [...new Set([...out.values(),...high.values()])];
+            // Keep the time/power frontier for each encounter and camp outcome.
+            // A later Saturday finish must survive if it offers more power.
+            return [...groups.values()].map(group=>{
+                let best=-Infinity;
+                return [...group.values()].sort((a,b)=>a.boundary-b.boundary).filter(option=>{
+                    if(option.power<=best)return false;
+                    best=option.power;return true;
+                });
+            });
         }
-        const ranked=[], saturdayPlans=satZones.flatMap(zone=>options(dayConfig(saturday,zone),-Infinity,false,input.saturdayFirst,input.saturdayOrder));
+        function bestSunday(frontier,limit){
+            let lo=0,hi=frontier.length;
+            while(lo<hi){
+                const mid=(lo+hi)>>>1;
+                if(frontier[mid].boundary<=-limit)lo=mid+1;else hi=mid;
+            }
+            return frontier[lo-1];
+        }
+        const ranked=[], saturdayPlans=satZones.flatMap(zone=>options(dayConfig(saturday,zone),false,input.saturdayFirst,input.saturdayOrder).flat());
         for(const zone of sunZones){
-            const day=dayConfig(sunday,zone),cache=new Map();
+            const day=dayConfig(sunday,zone),frontiers=options(day,true,input.sundayFirst,input.sundayOrder);
             for(const sat of saturdayPlans){
-                const limit=sat.end+gap;
-                if(!cache.has(limit))cache.set(limit,options(day,limit,true,input.sundayFirst,input.sundayOrder));
-                for(const sun of cache.get(limit)){
+                for(const frontier of frontiers){
+                    const sun=bestSunday(frontier,sat.end+gap);if(!sun)continue;
                     const slots=[...sat.slots,...sun.slots],measure=bounds(slots,cutoff,gap);
                     if(!measure.ok)continue;
                     const campCount=Number(sat.camp)+Number(sun.camp),b=sat.base+sun.base,score=b+campCount,range=measure.lo.reduce((sum,n,i)=>sum+measure.hi[i]-n,0);
-                    ranked.push({slots,gap,before:cutoff,base:b,campCount,score,range,sunCamp:sun.camp,sunEnergy:sun.startEnergy});
+                    ranked.push({slots,gap,before:cutoff,base:b,campCount,score,range,sunCamp:sun.camp,power:sat.power+sun.power,bonus});
                 }
             }
         }
         if(!ranked.length)throw Error('没有找到满足当前分数、觉次顺序、录入时区和不重叠要求的组合。可试试放宽顺序、换时区或延后补录截止。');
         const top=(pool,compare)=>pool.sort((a,b)=>compare(a,b)||b.range-a.range)[0];
-        const preferred=top(ranked.slice(),(a,b)=>b.score-a.score||b.base-a.base||b.sunEnergy-a.sunEnergy);
-        const withoutCamp=top(ranked.slice(),(a,b)=>b.base-a.base||b.sunEnergy-a.sunEnergy||b.campCount-a.campCount);
-        const sundayCamp=top(ranked.filter(x=>x.sunCamp),(a,b)=>b.score-a.score||b.base-a.base||b.sunEnergy-a.sunEnergy);
-        const plans=[];for(const [key,label,plan] of [['total','预计遇见最多',preferred],['camp','优先保住周日露营',sundayCamp],['base','不计加成，优先基础遇见',withoutCamp]])if(plan)plans.push({...plan,key,label,initial:representative(plan.slots,cutoff,gap)});
+        const compareTotal=(a,b)=>b.score-a.score||b.base-a.base||b.power-a.power;
+        const preferred=top(ranked.slice(),compareTotal);
+        const withoutCamp=top(ranked.slice(),(a,b)=>b.base-a.base||b.power-a.power||b.campCount-a.campCount);
+        const sundayCamp=top(ranked.filter(x=>x.sunCamp),compareTotal);
+        const plans=[];
+        for(const [key,label,plan] of [['total','预计遇见最多',preferred],['camp','优先保住周日露营',sundayCamp],['base','不计加成，优先基础遇见',withoutCamp]])if(plan){
+            const initial=representative(plan.slots,cutoff,gap);
+            const slots=plan.slots.map(s=>s.actual?s:{...s,bands:ranges(dayConfig(s.date,s.zone),s.score,s.length,s.first).map(({lo,hi,energy,count,camp})=>({lo,hi,energy,count,camp}))});
+            plans.push({...plan,key,label,initial,slots});
+        }
         const windows=sunZones.map(zone=>{
             const day=dayConfig(sunday,zone),start=day.segments[0]?.lo??Infinity,end=day.segments.at(-1)?.hi??-Infinity;
             const lo=Math.max(start,freeze,ceil(opened)),hi=Math.min(end,ceil(expires)-1);
@@ -34861,10 +34905,10 @@ function createWeekendCampPlannerCore(time,count){
         const p=s?.plan,input=s?.input,zone=time.zone(s?.fields?.display),stop=p?.before;
         if(s?.schema!==1||!zone||!input||time.normalizeGameWeek(s.sunday)!==input.week||!Number.isFinite(stop)||![input.opened,input.switchAt,input.submit,s.result?.expires,s.result?.final].every(Number.isFinite)||!Number.isFinite(p?.gap)||p?.slots?.length!==4||s.chosen?.length!==4)throw Error('请选择有效的已保存方案。');
         const dates=[time.shift(s.sunday,-1),s.sunday];
-        if(!dates.every(date=>p.slots.filter(r=>r?.date===date&&r.first===true).length===1&&p.slots.filter(r=>r?.date===date&&r.first===false).length===1)||!p.slots.every((r,i)=>Number.isFinite(s.chosen[i])&&time.zone(r.zone)&&s.chosen[i]>=r.lo&&s.chosen[i]<=r.hi&&r.length>0&&s.chosen[i]+r.length<=stop&&(!i||s.chosen[i]>=s.chosen[i-1]+p.slots[i-1].length+p.gap)))throw Error('保存的时间不完整或重叠，无法载入。');
+        if(!dates.every(date=>p.slots.filter(r=>r?.date===date&&r.first===true).length===1&&p.slots.filter(r=>r?.date===date&&r.first===false).length===1)||!p.slots.every((r,i)=>Number.isFinite(s.chosen[i])&&time.zone(r.zone)&&(r.bands||[r]).some(b=>s.chosen[i]>=b.lo&&s.chosen[i]<=b.hi)&&r.length>0&&s.chosen[i]+r.length<=stop&&(!i||s.chosen[i]>=s.chosen[i-1]+p.slots[i-1].length+p.gap)))throw Error('保存的时间不完整或重叠，无法载入。');
         return {zone,plan:p,input,chosen:s.chosen.slice()};
     }
-    return {propose,slider,timeline,dateIn,hits,toRhythmPlans,restoreSnapshot};
+    return {propose,sliderRanges,selectStart,sampleSlot,timeline,dateIn,hits,toRhythmPlans,restoreSnapshot};
 }
 
 const WeekendCampPlanner = (()=>{
@@ -34992,7 +35036,7 @@ const WeekendCampPlanner = (()=>{
             if(!activePlan||!cfg||saving||!deps.active())return;
             const p=activePlan, fields=Object.fromEntries(savedFields.map(k=>[k,val(k)]));
             const snapshot={schema:1,sunday:cfg.sunday,plan:p,chosen:chosen.slice(),fields,replay:cfg.replay,
-                input:{week:cfg.week,opened:cfg.opened,switchAt:cfg.switchAt,submit:cfg.submit,reportAfterSwitch:cfg.reportAfterSwitch,base:cfg.base,wait:cfg.wait},
+                input:{week:cfg.week,opened:cfg.opened,switchAt:cfg.switchAt,submit:cfg.submit,reportAfterSwitch:cfg.reportAfterSwitch,base:cfg.base,wait:cfg.wait,bonus:cfg.bonus??Number(fields.bonus)},
                 result:{expires:result.expires,final:result.final,estimated:result.estimated}};
             saving=true;button.disabled=true;
             try{
@@ -35012,7 +35056,7 @@ const WeekendCampPlanner = (()=>{
                 displayZone=zone;get('replay').checked=!!s.replay;invalidate();syncScoreHints();
                 cfg={...input,sunday:s.sunday,replay:!!s.replay,recorded:actuals(input.week)};
                 result=s.result;activePlan=p;chosen=savedStarts;
-                get('output').innerHTML=`<div class="hl-rule">已载入保存时的方案。旧岛最终能量：<strong>${num(result.final)}</strong>。如需按最新能量重算，请点上方「比较周末补录方案」。</div><h3 class="mt-2">${e(p.label)}</h3><div data-wc="preview"></div>`;
+                get('output').innerHTML=`<div class="hl-rule">已载入保存时的方案。旧岛最终能量：<strong>${num(result.final)}</strong>。${p.slots.some(s=>!s.actual&&!s.bands)?'旧版保存的方案需重新比较，才能跨能量区间。':'如需按最新能量重算，请点上方「比较周末补录方案」。'}</div><h3 class="mt-2">${e(p.label)}</h3><div data-wc="preview"></div>`;
                 syncTune();paint();status('已载入保存的周末方案。');
             }catch(error){status(error.message);}
         }
@@ -35114,13 +35158,13 @@ const WeekendCampPlanner = (()=>{
         }
         function paint(){
             const p=activePlan, preview=get('preview');
-            const unknown=p.slots.filter(s=>s.unknown).length;
+
             const days=[['周六',time.shift(cfg.sunday,-1)],['周日',cfg.sunday]];
             const after=cfg.reportAfterSwitch?'<p class="hl-rule">换岛后补录：周六和周日都不计入旧周周评。</p>':'';
             const transferHtml=after+(cfg.replay?'<p class="wc-note">回放只作对照，不能写入周评。</p>': `<div class="wc-tune"><h3>写入周评作息表</h3><p class="wc-note">按当前滑条写成「未完成／时间要求」。${cfg.reportAfterSwitch?'写入后默认不计周评，可逐觉修改。':'换岛前提交的方案默认计入周评。'}</p><div class="hl-flex">${days.map(([day,date])=>`<button type="button" data-wc-write="${date}">仅写入${day}</button>`).join('')}<button type="button" data-wc-write="both">写入周六和周日</button><button type="button" data-wc-view hidden>查看周评</button></div><p class="wc-note" data-wc-write-why></p><p class="wc-note" data-wc-write-status role="status"></p></div>`);
-            preview.innerHTML=`<div class="hl-flex"><button type="button" data-wc-save>保存当前周末方案</button><span class="wc-note" data-wc="save-note" role="status"></span></div><div class="wc-kpi"><span class="wc-chip">基础遇见 ${p.base} 只${unknown?`（另有 ${unknown} 觉缺能量，未计）`:''}</span><span class="wc-chip wc-camp">预计露营 +${p.campCount}</span></div><div class="wc-table">${p.slots.map((s,i)=>{
+            preview.innerHTML=`<div class="hl-flex"><button type="button" data-wc-save>保存当前周末方案</button><span class="wc-note" data-wc="save-note" role="status"></span></div><div class="wc-kpi"><span class="wc-chip" data-wc-base></span><span class="wc-chip wc-camp" data-wc-camp></span><span class="wc-chip" data-wc-power></span></div><p class="wc-note">滑条可跨能量节点，遇见数、睡意之力和露营会随起点更新；不改变分数比例。</p><p class="wc-note" data-wc-camp-warning hidden></p><div class="wc-table">${p.slots.map((s,i)=>{
                 const label=`${s.date===cfg.sunday?'周日':'周六'}${s.first?'一':'二'}觉`;
-                return `<section class="wc-slot"><strong>${label}${s.actual?' · 已录锁定':''} · ${s.score} 分 · ${s.unknown?'无法估计遇见数':`${s.count} 只`}${s.camp?' ＋预计露营 1 只':''}</strong><span>${e(s.zone)} · 能量 ${s.energy==null?'无节点':num(s.energy)}</span><div data-wc-slot="${i}"></div><span class="wc-chip wc-camp" data-wc-after-switch="${i}" hidden>跨过换岛，不计旧周周评</span>${s.actual?'':`<label>调整${label}起点<input data-wc-slider="${i}" type="range" step="1"></label><small data-wc-range="${i}"></small>`}</section>`;
+                return `<section class="wc-slot"><strong data-wc-slot-title="${i}"></strong><span data-wc-slot-energy="${i}"></span><div data-wc-slot="${i}"></div><span class="wc-chip wc-camp" data-wc-after-switch="${i}" hidden>跨过换岛，不计旧周周评</span>${s.actual?'':`<label>调整${label}起点<input data-wc-slider="${i}" type="range" step="1"></label><small data-wc-range="${i}"></small>`}</section>`;
             }).join('')}</div>${transferHtml}<h3 class="mt-3">近 7 天睡眠图谱 · ${e(displayZone)}</h3><p class="wc-note">灰色空心：已录；实心紫色：模拟；浅黄底：券有效；橙虚线：换岛；粉虚线：到期。${cfg.replay?'回放里，旧记录与模拟并排对照，重合不标红。':'红框：记录重合。'}每列是 04:00 到次日 04:00。</p><div data-wc="plot"></div><p data-wc="detail" role="status" class="wc-detail">点柱子查看游戏归属日和要填的时间。</p>`;
             preview.addEventListener('input',slide,{once:false});update();
         }
@@ -35153,20 +35197,31 @@ const WeekendCampPlanner = (()=>{
             }catch(error){feedback(`${written?'':'没写入周评：'}${error.message}`);}
             finally{transferring=false;if(current())update();}
         }
-        function slide(ev){const range=ev.target.closest?.('[data-wc-slider]');if(!range)return;const i=Number(range.dataset.wcSlider);chosen[i]=Number(range.value);update();}
+        function slide(ev){const range=ev.target.closest?.('[data-wc-slider]');if(!range)return;const i=Number(range.dataset.wcSlider);chosen[i]=core.selectStart(activePlan,chosen,i,Number(range.value));update();}
         function update(){
             const p=activePlan, preview=get('preview');
-            const scheduled=p.slots.map((s,i)=>{
-                const [lo,hi]=core.slider(p,chosen,i),slider=preview.querySelector(`[data-wc-slider="${i}"]`),start=chosen[i]*M,end=(chosen[i]+s.length)*M;
+            const scheduled=p.slots.map((row,i)=>{
+                const s=core.sampleSlot(row,chosen[i],p.bonus??cfg.bonus??Number(val('bonus')));
+                const ranges=core.sliderRanges(p,chosen,i),lo=ranges[0]?.[0]??chosen[i],hi=ranges.at(-1)?.[1]??chosen[i],slider=preview.querySelector(`[data-wc-slider="${i}"]`),start=chosen[i]*M,end=(chosen[i]+s.length)*M;
+                const label=`${s.date===cfg.sunday?'周日':'周六'}${s.first?'一':'二'}觉`;
+                preview.querySelector(`[data-wc-slot-title="${i}"]`).textContent=`${label}${s.actual?' · 已录锁定':''} · ${s.score} 分 · ${s.unknown?'无法估计遇见数':s.count+' 只'}${s.camp?' ＋预计露营 1 只':''}`;
+                preview.querySelector(`[data-wc-slot-energy="${i}"]`).textContent=`${s.zone} · 能量 ${s.energy==null?'无节点':num(s.energy)}${s.power==null?'':' · 睡意之力 '+num(s.power)}`;
                 if(slider){
                     slider.min=lo;slider.max=hi;slider.value=chosen[i];slider.disabled=lo===hi;
                     slider.setAttribute('aria-valuetext',fmt(start,displayZone));
-                    preview.querySelector(`[data-wc-range="${i}"]`).textContent=lo===hi?'此组合下起点固定':`${fmt(lo*M,displayZone)} ～ ${fmt(hi*M,displayZone)}（常用时区）`;
+                    preview.querySelector(`[data-wc-range="${i}"]`).textContent=lo===hi?'此组合下起点固定':ranges.map(([a,b])=>`${fmt(a*M,displayZone)} ～ ${fmt(b*M,displayZone)}`).join('；')+'（常用时区）';
                 }
                 preview.querySelector(`[data-wc-slot="${i}"]`).textContent=`${s.actual?'实录计测时段':'游戏填写'} ${fmt(start,s.zone)} ～ ${fmt(end,s.zone)}；常用时区 ${fmt(start,displayZone)} ～ ${fmt(end,displayZone)}`;
                 preview.querySelector(`[data-wc-after-switch="${i}"]`).hidden=cfg.reportAfterSwitch||end<cfg.switchAt;
                 return {...s,start,end,kind:'plan',label:`${s.date} ${s.first?'一觉':'二觉'} · ${s.score} 分`};
             });
+            const base=scheduled.reduce((n,s)=>n+s.count,0),camp=scheduled.filter(s=>s.camp).length,power=scheduled.reduce((n,s)=>n+(s.power??0),0),unknown=scheduled.filter(s=>s.unknown).length,missingPower=scheduled.some(s=>s.power==null);
+            preview.querySelector('[data-wc-base]').textContent=`基础遇见 ${base} 只${unknown?`（${unknown} 觉缺能量未计）`:''}`;
+            preview.querySelector('[data-wc-camp]').textContent=`预计露营 +${camp}`;
+            preview.querySelector('[data-wc-power]').textContent=`${missingPower?'已知':'合计'}睡意之力 ${num(power)}`;
+            const campNote=preview.querySelector('[data-wc-camp-warning]');
+            campNote.hidden=p.key!=='camp'||scheduled.some(s=>s.date===cfg.sunday&&s.first&&s.camp);
+            campNote.textContent='当前滑条位置下，周日一觉没有赶上露营券。';
             const rules=preview.querySelector('[data-wc-write-why]');
             if(rules){
                 const notes=[];
