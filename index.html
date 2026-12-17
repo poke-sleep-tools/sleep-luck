@@ -189,7 +189,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
-                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.14.1</span>
+                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.14.2</span>
                     </div>
                     <p class="text-xs text-slate-400">试验工坊：记录血泪史与多宠综合运势推演</p>
                 </div>
@@ -34901,6 +34901,78 @@ function createWeekendCampPlannerCore(time,count){
         });
         return {plans,expires,final,estimated:input.finalEnergy==null&&(newest?.time!==switchAt),sundayCamp:!!sundayCamp,windows};
     }
+    // Reverse planning uses absolute minutes, without requiring future energy nodes.
+    function reverseCamp(input){
+        const {sunday,displayZone,base,gap,wait,buffer,margin,submit,opened,mode,targets}=input;
+        const week=time.normalizeGameWeek(sunday),minutes=168*60;
+        if(!week||time.shift(week,6)!==sunday)throw Error('请选择目标周的周日。');
+        if(!Number.isFinite(submit)||mode==='dinner'&&!Number.isFinite(opened))throw Error('请核对补录截止和开券时间。');
+        if(![510,660].includes(base)||![[gap,180],[wait,30],[buffer,180],[margin,720]].every(([n,max])=>Number.isInteger(n)&&n>=0&&n<=max))throw Error('请检查间隔、入睡等待、饭后等待和安全余量。');
+        if(!targets.length)throw Error('请至少选择一觉需要用到晚饭后的能量。');
+        const min=Math.round(9000/base),duration=n=>Math.max(90,Math.ceil((n-.5)*base/100-1e-9))+wait;
+        const days=['sat','sun'].map((key,i)=>{
+            const date=time.shift(sunday,i-1),score=input[key+'Score'],order=input[key+'Order'];
+            if(!Number.isInteger(score)||score<min||score>99)throw Error('请填写两天的一觉分数（'+min+'～99）。');
+            const windows=[...new Set(input[key+'Zones'].map(time.zone).filter(Boolean))].map(zone=>({
+                zone,lo:ceil(time.parse(date+'T04:00',zone,'earlier')),hi:ceil(time.parse(time.shift(date,1)+'T04:00',zone,'earlier'))-1
+            }));
+            return {key,date,score,order,windows};
+        });
+        const until=floor(submit),ticket=mode==='dinner'?ceil(opened):-Infinity;
+        // Saturday's earliest finish leaves the most room for Sunday. Sunday
+        // minimizes its first research start, subject to finishing before submit.
+        function solve(dinner,reserve=0,freeOrder=false,freeScores=false){
+            let available=-Infinity;const slots=[];
+            for(const [i,day] of days.entries()){
+                let best=null;
+                const orders=freeOrder||day.order==='auto'?['21','12']:[day.order];
+                for(const w of day.windows)for(const order of orders)for(let points=freeScores?min:day.score;points<=(freeScores?99:day.score);points++){
+                    const pair=[];let next=available;
+                    for(const digit of order){
+                        const first=digit==='1',score=first?points:100-points,length=duration(score);
+                        const start=Math.max(next,w.lo,first?ticket:-Infinity,targets.includes(day.key+digit)?dinner+buffer:-Infinity);
+                        if(start>w.hi||start+length>until||first&&start+reserve>=ticket+minutes&&Number.isFinite(ticket))break;
+                        pair.push({date:day.date,zone:w.zone,first,score,start,end:start+length,kind:'plan'});
+                        next=start+length+gap;
+                    }
+                    if(pair.length!==2)continue;
+                    const firstAt=pair.find(s=>s.first).start,rank=i?firstAt:next;
+                    if(!best||rank<best.rank||rank===best.rank&&next<best.next)best={rank,next,pair};
+                }
+                if(!best)return null;
+                slots.push(...best.pair);available=best.next;
+            }
+            // Place any unconstrained Saturday nap near the first meal-backed sleep.
+            const first=slots[0],end=slots[1].start-gap;
+            if(!first.first&&end>first.end){
+                const last=ceil(time.parse(sunday+'T04:00',first.zone,'earlier'))-1;
+                const offset=Math.min(end-first.end,last-first.start);
+                first.start+=offset;first.end+=offset;
+            }
+            const lastFirst=slots.find(s=>s.date===sunday&&s.first).start;
+            const earliest=lastFirst-minutes+1,rounded=Math.ceil((earliest+margin)/30)*30;
+            const recommended=mode==='dinner'?ticket:Math.min(rounded,slots.find(s=>s.first).start);
+            return {dinner,earliest,recommended,lastFirst,slots};
+        }
+        if(mode==='opening'){
+            const from=ceil(input.from),to=floor(input.to);
+            if(!Number.isFinite(from)||!Number.isFinite(to)||to<from||to-from>25*60)throw Error('晚饭完成时间范围无效，请确认最早时间不晚于最晚时间。');
+            const table=[];
+            for(let n=from;n<to;n+=60)table.push({at:n,plan:solve(n)});
+            const plan=solve(to);table.push({at:to,plan});
+            return {plan,table,alternative:solve(to,0,true)};
+        }
+        const start=ceil(time.parse(sunday+'T00:00',displayZone,'earlier')),stop=ceil(time.parse(time.shift(sunday,1)+'T00:00',displayZone,'earlier'))-1;
+        function latest(reserve,freeOrder=false,freeScores=false){
+            let lo=start,hi=stop,best=null;
+            while(lo<=hi){
+                const mid=Math.floor((lo+hi)/2),p=solve(mid,reserve,freeOrder,freeScores);
+                if(p){best=p;lo=mid+1;}else hi=mid-1;
+            }
+            return best;
+        }
+        return {limit:latest(0),plan:latest(margin),alternative:latest(margin,true),resplit:latest(margin,false,true)};
+    }
     function restoreSnapshot(s){
         const p=s?.plan,input=s?.input,zone=time.zone(s?.fields?.display),stop=p?.before;
         if(s?.schema!==1||!zone||!input||time.normalizeGameWeek(s.sunday)!==input.week||!Number.isFinite(stop)||![input.opened,input.switchAt,input.submit,s.result?.expires,s.result?.final].every(Number.isFinite)||!Number.isFinite(p?.gap)||p?.slots?.length!==4||s.chosen?.length!==4)throw Error('请选择有效的已保存方案。');
@@ -34908,7 +34980,7 @@ function createWeekendCampPlannerCore(time,count){
         if(!dates.every(date=>p.slots.filter(r=>r?.date===date&&r.first===true).length===1&&p.slots.filter(r=>r?.date===date&&r.first===false).length===1)||!p.slots.every((r,i)=>Number.isFinite(s.chosen[i])&&time.zone(r.zone)&&(r.bands||[r]).some(b=>s.chosen[i]>=b.lo&&s.chosen[i]<=b.hi)&&r.length>0&&s.chosen[i]+r.length<=stop&&(!i||s.chosen[i]>=s.chosen[i-1]+p.slots[i-1].length+p.gap)))throw Error('保存的时间不完整或重叠，无法载入。');
         return {zone,plan:p,input,chosen:s.chosen.slice()};
     }
-    return {propose,sliderRanges,selectStart,sampleSlot,timeline,dateIn,hits,toRhythmPlans,restoreSnapshot};
+    return {propose,reverseCamp,sliderRanges,selectStart,sampleSlot,timeline,dateIn,hits,toRhythmPlans,restoreSnapshot};
 }
 
 const WeekendCampPlanner = (()=>{
@@ -34986,7 +35058,14 @@ const WeekendCampPlanner = (()=>{
         [data-weekend-camp-mount] .wc-tune{margin-top:10px;padding:9px;border:1px solid #ddd6fe;border-radius:10px;background:#faf8ff} [data-weekend-camp-mount] .wc-tune-head{display:flex;align-items:center;justify-content:space-between;gap:5px} [data-weekend-camp-mount] .wc-tune-head strong{color:#4c1d95}
         @media(max-width:450px){:is([data-weekend-camp-mount],.hl-history-plot) .wc-chart{grid-template-columns:30px repeat(7,minmax(0,1fr));gap:2px;font-size:10px} :is([data-weekend-camp-mount],.hl-history-plot) .wc-table{grid-template-columns:1fr}}
         </style><button type="button" data-wc="toggle" aria-expanded="false">周末补录 · 露营券（关）</button><div data-wc="content" hidden>
-        <p class="wc-note">计算和回放不会改动任何记录。三个时间都按本面板的常用时区输入；周六、周日可以选不同录入时区。当前先找“周六两觉都在周日两觉之前”的不重叠方案；同一天允许二觉在一觉之前。</p>
+        <label style="margin-top:12px">规划模式<select data-wc="mode"><option value="forward">已开券 · 规划周末拆觉</option><option value="opening">未开券 · 反推最早开券时间</option><option value="dinner">已开券 · 反推最晚晚饭时间</option></select></label>
+        <p class="wc-note">时间按常驻时区输入；两天可选不同录入时区。周六两觉都排在周日两觉之前，同一天可让二觉先睡。选择目标周的周日即可确定游戏周。</p>
+        <section data-wc="reverse" class="wc-tune" hidden>
+        <div class="wc-form"><label>周日晚饭最早完成<input type="time" data-wc="dinner-from" value="18:00"></label><label>周日晚饭最晚完成<input type="time" data-wc="dinner-to" value="22:00"></label><label>饭后等几分钟再计测<input type="number" min="0" max="180" data-wc="buffer" value="5"></label><label>开券安全余量（分钟）<input type="number" min="0" max="720" data-wc="margin" value="30"></label></div>
+        <div style="margin:12px 0 6px;font-weight:700;font-size:13px">哪些觉必须在晚饭后开始计测？</div>
+        <div class="hl-flex">${[['sat1','周六一觉'],['sat2','周六二觉'],['sun1','周日一觉'],['sun2','周日二觉']].map(([k,l])=>`<label style="display:flex;align-items:center"><input style="width:auto" type="checkbox" data-wc="${k}" ${k.endsWith('1')?'checked':''}>${l}</label>`).join('')}</div>
+        <p class="wc-note">按两天一觉的计测起点都落在开券后 168 小时内试算，恰好到期不算。两天均按 100 分拆分。只检查时间，不读取能量或实录，不写入周表；跨时区补录的露营判定仍是假设。</p>
+        </section>
         <div class="wc-form">${zoneInput('display','常驻时区（填时间／看图）',initialZone)}<label>要补录的周日<input data-wc="sunday" type="date" value="${defaultSunday}"></label><label>手填开券时间<input data-wc="opened" type="datetime-local" step="60"></label><label>实际／预计换岛时间<input data-wc="switch" type="datetime-local" step="60"></label><label>计划补录截止<input data-wc="submit" type="datetime-local" step="60"></label><label>旧岛最终能量（可选手填）<input data-wc="energy" inputmode="numeric" placeholder="留空：取换岛前最后实录"></label>${zoneInput('sat-zone','周六录入时区')}${zoneInput('sun-zone','周日录入时区')}${zoneInput('zone','额外候选录入时区（选填）','','留空：比较常驻时区／帕果帕果')}${scoreInput('sat-first','周六')}${scoreInput('sun-first','周日')}<label>候选岛屿<select data-wc="island">${Object.entries(SLEEP_SPLIT_SCORE_LINES).map(([k,v])=>`<option value="${k}">${e(v.label)}</option>`).join('')}</select></label><label>睡意之力倍率（两日统一）<select data-wc="bonus">${SLEEP_SPLIT_BONUSES.map(v=>`<option value="${v.value}"${Number(v.value)===1?' selected':''}>${e(v.label)}</option>`).join('')}</select></label><label>满分有效时长<select data-wc="base"><option value="510">8 小时 30 分</option><option value="660">11 小时</option></select></label><label>段间最少间隔（分钟）<input data-wc="gap" type="number" value="0" min="0" max="180"></label><label>入睡等待（分钟）<input data-wc="wait" type="number" value="5" min="0" max="30"></label></div>
         <div class="wc-form mt-2">${orderInput('sat-order','周六')}${orderInput('sun-order','周日')}<label>比较策略<select data-wc="strategy"><option value="total">预计遇见最多（含预计露营）</option><option value="camp">优先保住周日露营</option><option value="base">只按基础遇见数比较</option></select></label><label>周评口径（看实际提交）<select data-wc="rating"><option value="after">换岛后才补录（两天均不计）</option><option value="before">换岛前会提交（可写入计划）</option></select></label></div>
         <label style="display:flex;align-items:center;gap:7px;margin-top:9px"><input type="checkbox" data-wc="replay">回放已录周末（已录时间只画在图上，不限制模拟）</label>
@@ -35016,9 +35095,41 @@ const WeekendCampPlanner = (()=>{
         }
         function autoDates(){
             const date=val('sunday');if(!time.normalizeGameWeek(date))return;
-            get('switch').value=date+'T22:00';get('submit').value=time.shift(date,1)+'T09:00';
+            get('switch').value=date+'T22:00';get('submit').value=time.shift(date,1)+(val('mode')==='forward'?'T09:00':'T20:00');
         }
         autoDates();
+        const sharedKeys=['display','sunday','opened','switch','submit','sat-first','sun-first','sat-order','sun-order','gap','base','wait','sat-zone','sun-zone','zone'];
+        let forwardValues=null,reverseValues=null;
+        function changeMode(){
+            const forward=val('mode')==='forward',opening=val('mode')==='opening';
+            const read=()=>Object.fromEntries(sharedKeys.map(k=>[k,val(k)]));
+            const fill=values=>{for(const [k,v] of Object.entries(values))get(k).value=v;};
+            if(!forward&&!forwardValues){
+                forwardValues=read();
+                if(reverseValues)fill(reverseValues);
+                else{
+                    fill({sunday:time.shift(currentMonday,13),'sat-first':'99','sun-first':'99','sat-order':'21','sun-order':'21',gap:'5'});
+                    autoDates();
+                }
+            }else if(forward&&forwardValues){
+                reverseValues=read();fill(forwardValues);forwardValues=null;
+            }
+            displayZone=recognizeZone(val('display'))||displayZone;
+            get('reverse').hidden=forward;
+            for(const k of ['sat-first','sun-first']){
+                const input=get(k);
+                input.closest('label').firstChild.textContent=(k==='sat-first'?'周六':'周日')+'一觉分数'+(forward?'（选填）':'（必填）');
+                input.placeholder=forward?'留空自动优化':'例如 99';
+            }
+            for(const k of ['switch','energy','island','bonus','strategy','rating','replay'])get(k).closest('label').hidden=!forward;
+            get('opened').closest('label').hidden=opening;
+            for(const k of ['dinner-from','dinner-to'])get(k).closest('label').hidden=!opening;
+            get('expiry').hidden=opening;get('expiry').nextElementSibling.hidden=!forward;
+            get('saved-list').closest('.hl-flex').hidden=!forward;
+            get('run').textContent=forward?'比较周末补录方案':opening?'计算最早开券时间':'计算最晚晚饭时间';
+            syncScoreHints();invalidate();status('');
+        }
+        get('mode').addEventListener('change',changeMode);
         get('toggle').addEventListener('click',()=>{
             const open=get('content').hidden;get('content').hidden=!open;get('toggle').setAttribute('aria-expanded',String(open));get('toggle').textContent=`周末补录 · 露营券（${open?'开':'关'}）`;
             if(open)void deps.ready().then(ready=>{if(ready&&host.isConnected)renderSavedWeekend();});
@@ -35095,7 +35206,7 @@ const WeekendCampPlanner = (()=>{
                 panel.hidden=false;input.setAttribute('aria-expanded','true');
             }
             function select(zone){if(key!=='display'||applyDisplay(zone)){committed=zone;input.value=zone;hide();if(key!=='display')invalidate();}}
-            input.addEventListener('focus',()=>show(!recognizeZone(input.value)));
+            input.addEventListener('focus',()=>{committed=input.value;show(!recognizeZone(input.value));});
             input.addEventListener('input',()=>{if(key==='display')invalidate();show();});
             box.addEventListener('keydown',ev=>{
                 if(ev.key==='Escape'&&!panel.hidden){ev.preventDefault();dismiss();return;}
@@ -35113,15 +35224,55 @@ const WeekendCampPlanner = (()=>{
         for(const key of ['display','zone','sat-zone','sun-zone'])setupZone(key);
         syncScoreHints();
         invalidate();
+        function runReverse(optionalZone){
+            const mode=val('mode'),opening=mode==='opening',sunday=val('sunday');
+            if(!time.normalizeGameWeek(sunday)||!val('submit')||!opening&&!val('opened'))throw Error('请填好目标周日、补录截止和所需的开券时间。');
+            const clockAt=k=>time.parse(sunday+'T'+val(k),displayZone);
+            const number=k=>val(k)===''?NaN:Number(val(k));
+            const zones=[displayZone,PAGO,optionalZone('zone','额外候选时区')].filter(Boolean);
+            const choices=(k,label)=>{const fixed=optionalZone(k,label);return fixed?[fixed]:zones;};
+            const input={mode,sunday,displayZone,base:number('base'),gap:number('gap'),wait:number('wait'),buffer:number('buffer'),margin:number('margin'),
+                submit:time.parse(val('submit'),displayZone),opened:opening?null:time.parse(val('opened'),displayZone),
+                from:opening?clockAt('dinner-from'):null,to:opening?clockAt('dinner-to'):null,
+                satZones:choices('sat-zone','周六'),sunZones:choices('sun-zone','周日'),satOrder:val('sat-order'),sunOrder:val('sun-order'),
+                satScore:number('sat-first'),sunScore:number('sun-first'),targets:['sat1','sat2','sun1','sun2'].filter(k=>get(k).checked)};
+            const answer=core.reverseCamp(input),out=get('output'),plan=answer.plan,example=plan||answer.limit;
+            const at=n=>Number.isFinite(n)?e(fmt(n*M,displayZone)):'无解';
+            const card=(label,value)=>`<section class="wc-slot"><strong>${label}</strong><div style="font-size:17px;font-weight:800;margin-top:4px">${value}</div></section>`;
+            const compare=(title,p)=>{
+                if(!p)return `<p class="wc-note">${title}：无可行方案。</p>`;
+                const diff=plan?(opening?plan.earliest-p.earliest:p.dinner-plan.dinner):0;
+                const details=['周六','周日'].map((name,i)=>name+(p.slots[2*i].first?'一觉先':'二觉先')+'（一觉 '+p.slots.slice(2*i,2*i+2).find(x=>x.first).score+' 分）').join('、');
+                return `<p class="wc-note"><b>${title}</b>：${opening?'最早开券':'留余量后最晚吃完'} ${at(opening?p.earliest:p.dinner)}${diff>0?'，可'+(opening?'提前':'推迟')+diff+' 分钟':''} · ${details}</p>`;
+            };
+            let html=`<h3>${opening?'按最晚吃完的情况倒推':'周日晚饭截止'} · ${e(displayZone)}</h3>`;
+            if(opening){
+                if(plan)html+='<div class="wc-table">'+card('理论最早开券',at(plan.earliest))+card('建议开券',at(plan.recommended))+card('建议开券对应到期',at(plan.recommended+10080))+card('周日一觉开始计测',at(plan.lastFirst))+'</div><p class="wc-note">建议时间在理论最早值上加 '+input.margin+' 分钟，再向上取整到半小时。</p>';
+                html+='<div style="overflow:auto"><table style="font-size:12px;width:100%;text-align:left;white-space:nowrap;line-height:2.2"><thead><tr><th>晚饭吃完</th><th>周日一觉</th><th>最早开券</th><th>建议开券</th></tr></thead><tbody>'+answer.table.map(({at:n,plan:p})=>`<tr><td>${at(n).slice(-5)}</td><td>${at(p?.lastFirst)}</td><td>${at(p?.earliest)}</td><td>${at(p?.recommended)}</td></tr>`).join('')+'</tbody></table></div>';
+            }else{
+                html+='<div class="wc-table">'+card('理论最晚吃完',at(answer.limit?.dinner))+card('预留 '+input.margin+' 分钟后最晚吃完',at(plan?.dinner))+'</div><p class="wc-note">按常驻时区周日当天反推，未校验游戏用餐窗口。安全余量留在券到期前，补录截止仍是硬限制。</p>';
+            }
+            if(!plan)html+='<p class="hl-rule">'+(answer.limit?'只有减小安全余量才有解。下图按理论极限展示。':'当前条件无法保证两天一觉都赶上露营。请核对录入时区、补录截止或调整觉次顺序。')+'</p>';
+            html+=compare('允许交换觉次顺序',answer.alternative);
+            if(!opening)html+=compare('仅放宽分数比例',answer.resplit);
+            if(example){
+                const scheduled=example.slots.map(s=>({...s,start:s.start*M,end:s.end*M,label:(s.date===sunday?'周日':'周六')+(s.first?'一觉':'二觉')+' · '+s.score+' 分'}));
+                html+='<h3>计测安排示例 · 晚饭 '+at(example.dinner)+'</h3><div class="wc-table">'+scheduled.map(s=>`<section class="wc-slot"><strong>${s.label}</strong>常驻 ${e(fmt(s.start,displayZone))} ～ ${e(fmt(s.end,displayZone))}<br>录入（${e(s.zone)}）${e(fmt(s.start,s.zone))} ～ ${e(fmt(s.end,s.zone))}</section>`).join('')+'</div><p class="wc-note">紫色为模拟计测，浅黄色为开券有效期，粉线为到期。图中以常驻时区 04:00 分栏。</p><div data-wc="plot"></div><p data-wc="detail" class="wc-detail"></p>';
+                out.innerHTML=html;
+                drawChart(get('plot'),get('detail'),{scheduled,recorded:[],displayZone,compare:false,opened:example.recommended*M,expires:(example.recommended+10080)*M,sunday});
+            }else out.innerHTML=html;
+            status('反推完成，仅供模拟。');
+        }
         async function run(fromSlider=false){
             const token=++rev;
             if(fromSlider)get('tune-status').textContent='正在按新分数重新比较…';
             try{
-                if(!await deps.ready()||!host.isConnected||token!==rev)return;
+                if((val('mode')==='forward'&&!await deps.ready())||!host.isConnected||token!==rev)return;
                 const selectedDisplay=recognizeZone(val('display'));
                 if(!selectedDisplay)throw Error('请先选择有效的常驻时区。');
                 if(selectedDisplay!==displayZone){applyDisplay(selectedDisplay);status('常驻时区已换算，请再点一次比较。');return;}
                 const optionalZone=(k,label)=>{const value=val(k).trim();if(!value)return null;const zone=recognizeZone(value);if(!zone)throw Error(`请选择有效的${label}，或者留空。`);return zone;};
+                if(val('mode')!=='forward'){runReverse(optionalZone);return;}
                 const sunday=val('sunday'), week=time.normalizeGameWeek(sunday), opened=time.parse(val('opened'),displayZone),switchAt=time.parse(val('switch'),displayZone),submit=time.parse(val('submit'),displayZone);
                 if(!week||time.shift(week,6)!==sunday)throw Error('请选择要补录的那个周日。');
                 const recorded=actuals(week), saturday=time.shift(sunday,-1), replay=get('replay').checked;
