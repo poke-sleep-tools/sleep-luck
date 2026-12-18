@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.3</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.4</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -189,7 +189,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
-                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.18.3</span>
+                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.18.4</span>
                     </div>
                     <p class="text-xs text-slate-400">试验工坊：记录血泪史与多宠综合运势推演</p>
                 </div>
@@ -36129,7 +36129,7 @@ function openSleepSplitPlannerModal() {
 .pa,.pa *,.pa-ghost,.pa-audit{box-sizing:border-box}
 .pa-live{font-size:12px;line-height:1.55;color:#334155;text-align:left}
 .pa-live header{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#075e57}
-.pa-live-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+.pa-live-cols{display:grid;grid-template-columns:repeat(var(--pa-count,3),minmax(0,1fr));gap:5px;margin:8px 0}
 .pa-live-cols>div{display:grid;align-content:start;padding:7px 2px;text-align:center;border:1px solid #dbe5f0;background:#fff;border-radius:12px;overflow-wrap:anywhere}
 .pa-live-cols small{font-size:11px;font-variant-numeric:tabular-nums}
 .pa-live-cols strong{font-size:15px}
@@ -36163,7 +36163,10 @@ window.FishPanels = (()=>{
 
     'use strict';
     // 规则快照：土王智商高通用版（2026-12）。概率按同一锁金环境、全盘可用银种子计算。
-    const version = '2026.12-A', levels = [50,60,70], tiers = ['不合格','和解','毕业','大毕业','超级毕业'];
+    const version = '2026.12-B', levels = [50,60,70], tiers = ['不合格','和解','毕业','大毕业','超级毕业'];
+    const evaluationLevels=m=>m.role==='food'?[60,70]:levels;
+    // 旧食材 Lv.50 本就使用前三格和 Lv.60 覆盖率。只修正评价口径，不改实际等级。
+    const evaluationLevel=(m,lv)=>m.role==='food'&&Number(lv)===50?60:lv;
     const roleNames = {berry:'树果',food:'食材',skill:'功能',energy:'能量'};
     const lockNames = {none:'不锁金',one:'锁一金',two:'锁二金'};
     const lines = {
@@ -36292,7 +36295,7 @@ window.FishPanels = (()=>{
             const id=opt.ingredientId;
             if(demand[id])qty[id]=(qty[id]||0)+opt.qty;
         }
-        const helps=86400/(.45*data.helpFrequencyBaseSec*(1-(Math.max(level,60)-1)*.002));
+        const helps=86400/(.45*data.helpFrequencyBaseSec*(1-(level-1)*.002));
         return Math.max(...Object.keys(qty).map(id=>qty[id]/demand[id]),0)*helps*data.ingredientSplit/3||null;
     }
     function grade(m,f,eff,ratio){
@@ -36324,6 +36327,9 @@ window.FishPanels = (()=>{
         return Object.entries(weights).filter(([,v])=>v>0);
     }
     function report(c,meta,lock){
+        const m=model(c.name);
+        const selected=evaluationLevel(m,meta.level);
+        if(selected!==meta.level)meta={...meta,level:selected};
         if(Array.isArray(lock)){
             // 无法确定捕捉序号：在真实大仓的有效捕捉次数中等权抽一只。
             const total=lock.reduce((a,[,n])=>a+n,0);
@@ -36334,14 +36340,14 @@ window.FishPanels = (()=>{
             const rows=first.rows.map((a,i)=>({...a,p:parts.reduce((v,[r,w])=>v+r.rows[i].p*w,0)}));
             return {...first,...recommend(rows,meta)};
         }
-        const m=model(c.name),exact=meta.mode==='exact'&&complete(c);
+        const exact=meta.mode==='exact'&&complete(c);
         if(!roleNames[m.role])return {rows:[],error:'尚无该物种的评价参数'};
         const food=m.role==='food';
         const combos=food?(meta.combo?[meta.combo]:m.tracks):[''];
         if(food&&(!combos.length||!combos.every(k=>m.tracks.includes(k))))
             return {rows:[],error:'该食材组合不在常规毕业轨道，暂不计分（打工和特殊产出另计）。'};
         const rows=[];
-        for(const lv of (exact?levels:[+meta.level||70])){
+        for(const lv of (exact?evaluationLevels(m):[Number(selected)||70])){
             const f=exact?factors(bits(panelSkills(c),lv===70?4:3),ALL_AUDIT_NATURES[c.nature]):null;
             const hb=f?f.hb:meta.hb;
             const eff=f?efficiency(m,f,lv):null;
@@ -36372,7 +36378,7 @@ window.FishPanels = (()=>{
     function defaults(item){
         const c=item.capture, known=complete(c);
         const cfg=item.appraisal||{};
-        return {...cfg,level:cfg.level??(known?'auto':'unknown'),mode:cfg.mode==='rough'||!known?'rough':'exact',
+        return {...cfg,level:evaluationLevel(model(c.name),cfg.level)??(known?'auto':'unknown'),mode:cfg.mode==='rough'||!known?'rough':'exact',
             grade:cfg.grade||oldTier[c.result]||2,hb:cfg.hb??(c.result==='goldGrad'),
             owned:cfg.owned||'unknown',combo:known&&cfg.mode!=='rough'?c.foodCombo:(cfg.combo??c.track??'')};
     }
@@ -36574,9 +36580,9 @@ window.FishPanels = (()=>{
     }
     function rules(){
         return `<details class="pa-note"><summary>规则与概率口径 · ${version}</summary>
-        <p>参照<a href="https://iqdooh.top/" target="_blank" rel="noopener noreferrer">土王智商高通用版</a>。50 / 60 看前三格，70 看前四格；五格都用于判断能否用银种子升 M。队友金帮不计。</p>
+        <p>参照<a href="https://iqdooh.top/" target="_blank" rel="noopener noreferrer">土王智商高通用版</a>。食材型只评 60 / 70 级，其他类型另可评 50 级。50 / 60 看前三格，70 看前四格；五格都用于判断能否用银种子升 M。队友金帮不计。</p>
         <p>和解 / 毕业 / 大毕业 / 超级毕业：普通树果 1.70 / — / 2 / —，金帮树果 1.55 / — / 1.75 / 2。食材 1.58 / 1.63 / 1.75 / 2，金帮 1.48 / 1.55 / 1.70 / 1.90。功能 1.60 / 1.75 / 1.84 / 2，金帮 1.55 / 1.60 / 1.70 / 1.90。部分功能型另有放宽、果 S 升档。</p>
-        <p>能量型以 Lv.50 同组去重效率榜为基准，非金帮前 30 / 20 / 10 / 3，金帮前 50 / 30 / 15 / 5。正向、单龙、不计保底。食材按最终进化、无限持有、无露营估算；50 采用 60 的覆盖率，低于 100% 不合格、低于 105% 最高和解、达到 120% 可从和解升毕业。快龙和班基拉斯家族不转档。非主流、食材精选特殊判定暂不模拟。</p>
+        <p>能量型以 Lv.50 同组去重效率榜为基准，非金帮前 30 / 20 / 10 / 3，金帮前 50 / 30 / 15 / 5。正向、单龙、不计保底。食材按最终进化、无限持有、无露营估算；覆盖率低于 100% 不合格、低于 105% 最高和解、达到 120% 可从和解升毕业。快龙和班基拉斯家族不转档。非主流、食材精选特殊判定暂不模拟。</p>
         <p>每格按金 / 蓝 / 白 14 / 33 / 53 加权，同色内不放回，白耗尽后金 67%。锁金按前缀条件计算，性格 25 种等权。精确比较未舍入效率，模糊比较档位或以上；金帮目标须带金帮，普通目标不强制。食材 AAA ×1/9，ABB ×2/9；不含闪光概率。期望为固定锁金下的 1/p，非保底。稀有分为 −log₂(p)，不代表全仓百分位。</p></details>`;
     }
 
@@ -36690,7 +36696,7 @@ window.FishPanels = (()=>{
         screen(`${row.name} · ${s.trial?'试算':s.doc?'编辑档案':'补充档案'}`,s.trial?'仅预览，不保存。':`原档位：${getGraduationResultName(s.result)} · 不修改大仓数量或原档位。`,back,()=>`
             <div class="pa-form">
             ${select('mode','档案类型',[['rough','模糊 · 只记得档位'],['exact','精确 · 录入面板']],meta.mode)}
-            ${select('lv','评价等级',[['auto','自动推荐'],['unknown','未知 · 按 70 级'],...levels.map(l=>[l,'Lv.'+l])],meta.level)}
+            ${select('lv','评价等级',[['auto','自动推荐'],['unknown','未知 · 按 70 级'],...evaluationLevels(m).map(l=>[l,'Lv.'+l])],meta.level)}
             ${select('lock',env.idx?'第 '+env.idx+' 只':'锁金条件（估算）',Object.entries(row.box?{mix:'按大仓锁金分布',...lockNames}:lockNames),env.lock)}
             ${s.trial?'':select('owned','持有状态',[['unknown','未知'],['kept','持有中'],['released','已放生']],meta.owned)}
             ${food?select('food','食材组合',[['','未知 · 常规组合合计'],...combos.map(x=>[x,x])],meta.combo):''}
@@ -36785,7 +36791,7 @@ window.FishPanels = (()=>{
         recommend.hidden=!!modal.dataset.editGraduationDexId||!!sel?.disabled;
         recommend.textContent=canRecommend?'采用建议 · '+getGraduationResultName(result):r?.error?'暂无建议':'待完整面板';
     }
-    const rows=v?r.rows:levels.map(lv=>{
+    const rows=v?r.rows:evaluationLevels(m).map(lv=>{
         const visible=all.slice(0,lv===70?4:3);
         const mask=skills.reduce((b,k,i)=>visible.includes(k)?b|1<<i:b,0);
         const f=factors(mask,ALL_AUDIT_NATURES[c.nature]||ALL_AUDIT_NATURES.blank);
@@ -36797,7 +36803,7 @@ window.FishPanels = (()=>{
         const pos=all.indexOf(small);
         if(pos>=0&&pos<4&&(valid||all.includes(big)))tips.push(getSubskillDisplayName(small)+(all.includes(big)?' 被同系 M 卡住':' 可用银种子升 M'));
     }
-    if(m.role==='food')tips.push(m.final+' · '+c.foodCombo+' · 50 级按 60 级食谱覆盖率判定');
+    if(m.role==='food')tips.push(m.final+' · '+c.foodCombo+' · 仅评 60 / 70 级');
     if(m.power)tips.push('名次为 50 级同组去重效率基准'+(v&&!v.fruit?' · 建议严选树果数量 S':''));
     if(m.rule==='special')tips.push('适用功能型放宽线');
     if(m.boost)tips.push('有效格出现树果数量 S 时升一档');
@@ -36806,7 +36812,7 @@ window.FishPanels = (()=>{
     box.innerHTML=`<section class="pa-live">
         <header><b>${esc(roleNames[m.role])}型 · ${v?'面板评价':'已填 '+filled.length+' / 5'}</b>
         <span>${v?'推荐 Lv.'+v.lv+' · '+label(v):'面板预览'}</span></header>
-        <div class="pa-live-cols">${rows.map(x=>`<div class="${v===x?'chosen':''}">
+        <div class="pa-live-cols" style="--pa-count:${rows.length}">${rows.map(x=>`<div class="${v===x?'chosen':''}">
             <small>Lv.${x.lv}</small><b>${r?.error?'非常规':label(x)}</b>
             <strong>效率 ×${x.eff.toFixed(3)}</strong>
             ${x.rank?'<small>基准 #'+x.rank+'</small>':''}
@@ -36814,7 +36820,7 @@ window.FishPanels = (()=>{
             ${v?'<small>概率 '+pct(x.p)+'</small><small>'+(x.p?'约 '+fmt(1/x.p)+' 只':'不可达')+'</small>':''}
         </div>`).join('')}</div>
         <footer>${v?((editing?'':'下一只 · ')+(lockNames[lock]||'按大仓锁金分布估算')+' · 同等或更高效率的概率，期望非保底。')+'<br>':''}${tips.map(esc).join(' · ')}
-        <br>参考土王智商高通用版 · 50/60 看前三格，70 看前四格。归档以你的选择为准。</footer></section>`;
+        <br>参考土王智商高通用版 · ${m.role==='food'?'60':'50/60'} 看前三格，70 看前四格。归档以你的选择为准。</footer></section>`;
 }
     function entry(item,compact=false){
         if(isTrainingOnlyGraduationEntry(item))return '';
@@ -36835,7 +36841,7 @@ window.FishPanels = (()=>{
     }
     function promote(doc){
         if(doc.appraisal?.mode!=='rough'||!complete(doc.capture))return;
-        doc.appraisal={...doc.appraisal,mode:'exact',level:doc.appraisal.level==='unknown'?'auto':doc.appraisal.level,
+        doc.appraisal={...doc.appraisal,mode:'exact',level:doc.appraisal.level==='unknown'?'auto':evaluationLevel(model(doc.capture.name),doc.appraisal.level),
             combo:doc.capture.foodCombo,updated:Date.now()};
     }
     return {open,card,placeholders,reindex,live,report,makeIndex,entry,byId,promote};
