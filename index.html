@@ -10,7 +10,23 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.4</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.6</title>
+    <script>
+        // 仅本次导航绕过旧页面缓存，不把刷新参数留在分享链接中。
+        function refreshSite() {
+            const editing = document.querySelector('[id^="edit-grad-"]') || document.getElementById('input-name')?.value.trim();
+            if (editing && !confirm('大仓有尚未提交的输入，刷新后会丢失。仍要刷新吗？')) return;
+            const url = new URL(location.href);
+            if (!/^https?:$/.test(url.protocol)) return location.reload();
+            url.searchParams.set('_fish_refresh', String(Date.now()));
+            location.replace(url.href);
+        }
+        if (location.search.includes('_fish_refresh=')) {
+            const cleanUrl = new URL(location.href);
+            cleanUrl.searchParams.delete('_fish_refresh');
+            history.replaceState(history.state, '', cleanUrl.href);
+        }
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -189,7 +205,16 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
-                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.18.4</span>
+                        <div class="inline-flex items-center gap-2 whitespace-nowrap">
+                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.6</span>
+                            <button type="button" id="site-refresh" onclick="refreshSite()" title="重新加载最新版本"
+                                class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-400/20 active:bg-cyan-400/30 focus-visible:outline-cyan-300">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>
+                                </svg>
+                                刷新
+                            </button>
+                        </div>
                     </div>
                     <p class="text-xs text-slate-400">试验工坊：记录血泪史与多宠综合运势推演</p>
                 </div>
@@ -682,6 +707,9 @@
                     <span class="w-2 h-2 rounded-full bg-slate-400"></span>毕业总数
                 </div>
                 <div class="text-2xl font-black text-slate-800 mt-1 font-mono" id="total-grad">0</div>
+                <div class="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title="毕业中前四格有帮手奖励的个体，含明确标记的模糊档和旧金帮毕业，不另加分">
+                    <i class="fa-solid fa-medal text-amber-500" aria-hidden="true"></i>其中带金帮 <strong id="total-grad-hb" class="font-mono text-sm">0</strong>
+                </div>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm text-center col-span-2 md:col-span-1 border-l-4 border-l-yellow-400">
                 <div class="text-[10px] text-yellow-600 font-bold uppercase tracking-wider flex items-center justify-center gap-1">
@@ -8989,9 +9017,9 @@ function getEvolutionCatchWeight(name) {
             }
 
             const stats = {
-                berry: { species: 0, catches: 0, tied: 0, grad: 0, bigGrad: 0, goldGrad: 0, shinyUseful: 0 },
-                food:  { species: 0, catches: 0, tied: 0, grad: 0, bigGrad: 0, goldGrad: 0, shinyUseful: 0 },
-                skill: { species: 0, catches: 0, tied: 0, grad: 0, bigGrad: 0, goldGrad: 0, shinyUseful: 0 }
+                berry: { species: 0, catches: 0, tied: 0, grad: 0, bigGrad: 0, goldGrad: 0, hbGrad: 0, shinyUseful: 0 },
+                food:  { species: 0, catches: 0, tied: 0, grad: 0, bigGrad: 0, goldGrad: 0, hbGrad: 0, shinyUseful: 0 },
+                skill: { species: 0, catches: 0, tied: 0, grad: 0, bigGrad: 0, goldGrad: 0, hbGrad: 0, shinyUseful: 0 }
             };
 
             playerBox.forEach(p => {
@@ -9004,6 +9032,7 @@ function getEvolutionCatchWeight(name) {
                 stats[type].grad += Number(p.gradCount || 0);
                 stats[type].bigGrad += Number(p.bigGradCount || 0);
                 stats[type].goldGrad += Number(p.goldGradCount || 0);
+                stats[type].hbGrad += FishPanels.hbGraduates(p);
                 stats[type].shinyUseful += Number(p.shinyUsefulCount || 0);
             });
 
@@ -9068,10 +9097,11 @@ function getEvolutionCatchWeight(name) {
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-3 gap-1.5">
+                    <div class="grid grid-cols-2 gap-1.5">
                         ${makeMiniStat('和解', s.tied, 'text-amber-600')}
                         ${makeMiniStat('毕业', graduatedTotal, 'text-slate-700')}
                         ${makeMiniStat('闪光出货', s.shinyUseful, 'text-yellow-600')}
+                        ${makeMiniStat('毕业带金帮', s.hbGrad, 'text-amber-700')}
                     </div>
                 </div>`;
             }).join('');
@@ -9457,6 +9487,7 @@ function getEvolutionCatchWeight(name) {
             
             document.getElementById('total-tied').innerText = totalTied;
             document.getElementById('total-grad').innerText = totalGrad + totalBigGrad + totalGoldGrad;
+            document.getElementById('total-grad-hb').innerText = playerBox.reduce((sum,p)=>sum+FishPanels.hbGraduates(p),0);
             const shinyUsefulEl = document.getElementById('total-shiny-useful');
             if (shinyUsefulEl) shinyUsefulEl.innerText = totalShinyUseful;
             const shinyAllEl = document.getElementById('total-shiny-all');
@@ -36515,6 +36546,34 @@ window.FishPanels = (()=>{
     }
     let index,root,query='',filter='all',user;
     function reindex(){index=makeIndex();}
+    // 只看大仓毕业名额；计数不依赖是否开启评分，也不按系统推荐升降档。
+    function hbGraduates(p){
+        const row=index?.get(key(p.name));
+        if(!row)return Number(p.goldGradCount)||0;
+        let linked=0, known=0, legacy=0, unknown=0;
+        for(const s of row.slots){
+            if(boxTier(s.result)!=='grad')continue;
+            const cap=s.doc?.capture||s.log;
+            const skills=cap?panelSkills(cap):[];
+            const meta=s.doc?.appraisal;
+            // 捕捉面板优先，只有第五格带金帮的不能算在 70 级内。
+            const active=skills.slice(0,4);
+            let hasHB=null;
+            if(active.includes('hb'))hasHB=true;
+            else if(skills[4]==='hb'||(active.length===4&&active.every(k=>k&&k!=='none')))hasHB=false;
+            else if(meta?.mode==='rough'&&meta.hb!=null)hasHB=!!meta.hb;
+            else if(cap?.result==='goldGrad')hasHB=true;
+            if(s.log||s.doc?.appraisal?.link===s.id){
+                if(hasHB??(s.result==='goldGrad'))linked++;
+            }else{
+                // 未绑定到具体流水的旧汇总与手录可能指同一只，不能直接相加。
+                if(hasHB)known++;
+                if(hasHB===null)unknown++;
+                if(s.result==='goldGrad')legacy++;
+            }
+        }
+        return linked+Math.min(known+unknown,Math.max(known,legacy));
+    }
     const openAttr=(name,id='')=>`data-name="${esc(name)}" data-slot="${esc(id)}" onclick="FishPanels.open(this.dataset.name,this.dataset.slot)"`;
     function card(p){
         const row=index?.get(key(p.name));
@@ -36844,7 +36903,7 @@ window.FishPanels = (()=>{
         doc.appraisal={...doc.appraisal,mode:'exact',level:doc.appraisal.level==='unknown'?'auto':evaluationLevel(model(doc.capture.name),doc.appraisal.level),
             combo:doc.capture.foodCombo,updated:Date.now()};
     }
-    return {open,card,placeholders,reindex,live,report,makeIndex,entry,byId,promote};
+    return {open,card,placeholders,reindex,hbGraduates,live,report,makeIndex,entry,byId,promote};
 
 })();
 </script>
