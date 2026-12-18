@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.12</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.13</title>
     <script>
         // 仅本次导航绕过旧页面缓存，不把刷新参数留在分享链接中。
         function refreshSite() {
@@ -206,7 +206,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
                         <div class="inline-flex items-center gap-2 whitespace-nowrap">
-                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.12</span>
+                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.13</span>
                             <button type="button" id="site-refresh" onclick="refreshSite()" title="重新加载最新版本"
                                 class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-400/20 active:bg-cyan-400/30 focus-visible:outline-cyan-300">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -36275,6 +36275,24 @@ function openSleepSplitPlannerModal() {
 .pa-import-foot{position:sticky;bottom:0;padding:12px 0;background:#f5f8fc;border-top:1px solid #dbe4ef;font-size:13px;z-index:2}
 .pa-import-foot button{flex:none}
 .pa-import small{color:#50657b}
+.pa [data-iq-kind="review"]{--iq-fg:#984308;--iq-bg:#fff1d6;--iq-line:#e99632}
+.pa [data-iq-kind="fill"]{--iq-fg:#5532a4;--iq-bg:#f0eaff;--iq-line:#9271de}
+.pa [data-iq-kind="add"]{--iq-fg:#00655a;--iq-bg:#dcf8ef;--iq-line:#19a388}
+.pa [data-iq-kind="existing"]{--iq-fg:#465972;--iq-bg:#e7edf5;--iq-line:#92a3bb}
+#pa-iq-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+#pa-iq-nav button{padding:9px 1px;cursor:pointer;border:2px solid transparent;border-radius:13px;color:var(--iq-fg);background:var(--iq-bg);font-size:13px;font-weight:800;line-height:1.4}
+#pa-iq-nav button[aria-pressed=true]{border-color:var(--iq-fg);box-shadow:inset 0 -3px var(--iq-line)}
+#pa-iq-nav button:disabled{opacity:.55;cursor:default}
+#pa-iq-nav b{display:block;font-size:23px}
+#pa-iq-list .pa-import{border-left:5px solid var(--iq-line)}
+.pa .iq-badge,.pa .iq-diff{color:var(--iq-fg);background:var(--iq-bg);font-size:13px;font-weight:800;padding:6px 9px;border-radius:9px}
+.pa .iq-badge{flex:none}
+.pa .iq-diff{display:grid;gap:4px}
+.pa .iq-diff button{justify-self:start;color:var(--iq-fg);border-color:var(--iq-line)}
+.pa .iq-picked{color:#06675d;font-weight:800}
+#pa-iq-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 14px}
+#pa-iq-actions button{padding:9px 2px;font-size:12px}
+#pa-iq-submit:disabled{opacity:.56;cursor:default}
 @media(max-width:560px){.pa-import-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.pa-import-fields label:last-child{grid-column:1/-1}.pa-import{padding:10px}}
 @media(max-width:620px){.pa-priority{display:grid;gap:12px;padding:16px}.pa-priority button{width:100%}.pa-pref-group{grid-template-columns:1fr}.pa-pref{padding:10px 12px}.pa-pref-title{margin-bottom:6px}#pa-notice button{padding:12px}}
 </style>
@@ -37476,14 +37494,33 @@ window.FishPanels = (()=>{
         r.suggested=r.fakeGrad||pick?.g>=2?'grad':pick?.g===1?'tied':'none';
         r.grade=r.suggested;
     }
+    // 仅用于导入比对，不提升实际技能。五格中已有对应 M，S 就必须保留。
+    const iqUpgrades={...SUBSKILL_UPGRADE_MAP,invs:'invm',sls:'slm'};
+    function iqSkillKeys(c){
+        const all=panelSkills(c);
+        return all.map(k=>{
+            const m=iqUpgrades[k];
+            return m&&!all.includes(m)?m:k;
+        });
+    }
+    function iqTwins(rows){
+        const panels=new Map();
+        for(const r of rows){
+            r.twin=false;
+            const k=JSON.stringify([r.family,r.c.nature,r.c.foodCombo,iqSkillKeys(r.c)]);
+            const other=panels.get(k);
+            if(other)r.twin=other.twin=true;
+            panels.set(k,r);
+        }
+    }
     function iqCompare(c,other){
         const diff=[];
-        if(c.isShiny!==!!other.isShiny)diff.push('闪光标记不同');
         if(c.nature!==other.nature)diff.push('性格 '+(ALL_AUDIT_NATURES[other.nature]?.name||'未知')+' → '+ALL_AUDIT_NATURES[c.nature].name);
         if(!c.foodCombo||c.foodCombo!==other.foodCombo)diff.push('食材 '+(other.foodCombo||'未知')+' → '+(c.foodCombo||'待选'));
+        const incoming=iqSkillKeys(c),local=iqSkillKeys(other);
         panelSkills(c).forEach((v,j)=>{
             const old=other.subskills?.['sub'+(j+1)];
-            if(v!==old)diff.push('第'+(j+1)+'格 '+iqSkillName(old)+' → '+iqSkillName(v));
+            if(v!==old&&incoming[j]!==local[j])diff.push('第'+(j+1)+'格 '+iqSkillName(old)+' → '+iqSkillName(v));
         });
         return diff;
     }
@@ -37493,7 +37530,6 @@ window.FishPanels = (()=>{
             const options=[d.current,d.capture].filter(c=>c&&(getPokemonEvolutionDexEntry(c.name)?.evoLineId??key(c.name))===r.family);
             if(!options.length)continue;
             const best=options.map(c=>({d,c,diff:iqCompare(r.c,c)})).sort((a,b)=>a.diff.length-b.diff.length)[0];
-            if(!r.line.includes(key(best.c.name)))best.diff.unshift('形态');
             r.matches.push(best);
         }
         r.matches.sort((a,b)=>a.diff.length-b.diff.length);
@@ -37508,7 +37544,10 @@ window.FishPanels = (()=>{
     function iqAllocate(rows,idx){
         const used=new Set();
         for(const r of rows){
-            const pool=(idx.get(r.cap)?.slots||[]).filter(s=>!s.doc&&boxTier(s.result)===r.grade);
+            const open=s=>!s.doc&&boxTier(s.result)===r.grade;
+            const pool=(idx.get(r.cap)?.slots||[]).filter(open);
+            // 同链名额也提示，但不能擅自更改大仓归属或捕捉形态。
+            r.alternatives=pool.length?[]:r.line.filter(n=>n!==r.cap&&idx.get(n)?.slots.some(open));
             r.capacity=pool.length;
             r.slot=null;
             if(r.action!=='fill')continue;
@@ -37599,20 +37638,19 @@ window.FishPanels = (()=>{
                     throw Error('请使用土王盒子 v1 备份，需含 1–1000 只宝可梦。');
                 if(currentCloudUser?.id!==user)throw Error('账号已切换，请重新打开导入。');
                 reindex();
-                const idx=index,snapshot=iqSnapshot(),rows=[],errors=[],seen=new Set(),panels=new Map();
+                const idx=index,snapshot=iqSnapshot(),rows=[],errors=[],seen=new Set();
                 data.entries.forEach((x,i)=>{
                     try{
                         const r=iqParse(x,i);
                         if(seen.has(r.id))throw Error('文件内个体编号重复');
                         iqMatch(r);
                         if(r.c.foodCombo)iqSuggest(r);
-                        const k=JSON.stringify([r.family,r.c.isShiny,r.c.nature,r.c.foodCombo,panelSkills(r.c)]);
-                        if(panels.has(k))r.twin=panels.get(k).twin=true;
-                        panels.set(k,r);seen.add(r.id);rows.push(r);
+                        seen.add(r.id);rows.push(r);
                     }catch(e){
                         errors.push(`#${i+1} ${String(x?.name||'').slice(0,45)}：${e.message}`);
                     }
                 });
+                iqTwins(rows);
                 iqPreview(rows,errors,idx,snapshot);
             }catch(e){
                 status.textContent=e instanceof SyntaxError?'不是有效的 JSON 文件，请重新选择。':e.message;
@@ -37623,7 +37661,14 @@ window.FishPanels = (()=>{
     function iqPreview(rows,errors,idx,snapshot){
         const total=rows.length+errors.length;
         const nameOf=r=>r.c.nickname===r.name?r.name:r.c.nickname+'（'+r.name+'）';
-        const safe=r=>r.action==='skip'&&r.c.foodCombo&&!r.same&&!r.similar&&!r.twin&&!r.missing;
+        const groups={review:'需核对',fill:'可补全',add:'新增',existing:'已有'};
+        function group(r){
+            if(r.action==='same'||r.same)return 'existing';
+            if(r.similar||r.twin||r.missing||r.alternatives.length)return 'review';
+            return r.capacity?'fill':'add';
+        }
+        const safe=r=>r.action==='skip'&&['fill','add'].includes(group(r));
+        let active;
         function batch(mode){
             for(const r of rows){
                 if(mode==='reset'){r.action='skip';continue;}
@@ -37637,12 +37682,12 @@ window.FishPanels = (()=>{
         function compare(r){
             if(!r.matches.length)return '';
             const d=r.matches[0].d;
-            const title=r.same?'已有同面板 · '+getGraduationDexNickname(d):r.similar?'面板相近 · 请核对':'对照鱼站同进化线';
+            const title=r.same?'已匹配 · '+getGraduationDexNickname(d):r.similar?'展开对照完整面板':'对照鱼站同进化线';
             return `<details ${r.compare?'open':''} data-compare="${r.i}"><summary>${esc(title)}（${r.matches.length}）</summary>
                 ${r.matches.map(({d,c,diff},n)=>`<div class="pa-note">
                     <b>${esc(getGraduationDexNickname(d))} · ${esc(c.name)} · ${esc(d.capture.date||'日期未知')}</b>
                     <p>鱼站${c===d.current?'当前':'捕捉时'}：${esc(iqPanel(c))}</p>
-                    <b>${diff.length?'差异（鱼站 → 土王）：'+esc(diff.join('、')):'面板相同'}</b>
+                    <b>${diff.length?'差异（鱼站 → 土王）：'+esc(diff.join('、')):'按导入规则匹配'}</b>
                     <div><button type="button" class="pa-btn" data-same="${r.i}" data-match="${n}">其实是同一只 · 跳过</button></div>
                 </div>`).join('')}</details>`;
         }
@@ -37655,32 +37700,49 @@ window.FishPanels = (()=>{
                 options.push(['add',r.grade==='none'?'新增打工 · 仅入库':'新增并同步大仓 +1']);
             }
             options.push(['omit','跳过且不参与批量选择']);
-            const status=r.action==='same'?'已认同一只':r.same?'已有':r.similar?'待核对':r.twin?'文件内同面板':r.capacity?'可补全':'新个体';
-            return `<article class="pa-import ${chosen?'pa-on':''}" data-iq="${r.i}">
+            const status=r.action==='same'?'同一只 · 跳过':r.same?'已有':r.similar?'面板相近':r.twin?'文件内相似':r.missing?'食材待核对':r.alternatives.length?'同链有名额':r.capacity?'可补全':'新增';
+            const near=r.similar&&r.action!=='same'&&r.matches[0];
+            return `<article class="pa-import ${chosen?'pa-on':''}" data-iq="${r.i}" data-iq-kind="${group(r)}">
                 <header>${thumb(r.name,r.c.isShiny)}<div class="pa-main"><strong>${esc(nameOf(r))}</strong> ${r.c.isShiny?tag('闪光'):''}
-                    <p>#${r.i+1} · 当前 ${r.trainingLevel||'未知'} → 培养目标 ${r.trainingTargetLevel||'未知'}</p></div>${tag(status)}</header>
+                    <p>#${r.i+1} · 当前 ${r.trainingLevel||'未知'} → 培养目标 ${r.trainingTargetLevel||'未知'}</p></div><span class="iq-badge">${status}</span></header>
+                ${near?`<div class="iq-diff">与鱼站「${esc(getGraduationDexNickname(near.d))}」相差 ${near.diff.length} 项
+                    <span>鱼站 → 土王：${esc(near.diff.join('、'))}</span>
+                    <button type="button" class="pa-btn" data-same="${r.i}" data-match="0">就是这只，跳过</button></div>`:''}
+                ${r.twin&&!r.same?'<b>文件里还有匹配的面板，请分别确认。</b>':''}
+                ${r.alternatives.length&&!r.same?`<div class="iq-diff">同进化链的 ${esc(r.alternatives.join('、'))} 有同档模糊名额。请核对捕捉形态后再选择补全或新增。</div>`:''}
+                ${chosen?`<span class="iq-picked">✓ 已选 · ${r.action==='fill'?'补全模糊':r.grade==='none'?'新增打工':'新增到大仓'}</span>`:''}
                 <small>土王：${esc(iqPanel(r.c))}</small>
                 ${compare(r)}
                 ${r.action==='same'?`<b>与 ${esc(r.sameName)} 相同，本次跳过，不保存关联。</b>`:''}
                 ${r.missing?select(id+'combo','原文件缺食材组合，请补选',[['','待选择'],...iqCombos.map(c=>[c,c])],r.c.foodCombo):''}
                 ${r.c.foodCombo?`<small>${esc(r.description)} · ${r.fakeGrad?'土王手动毕业':'按个人偏好建议'+iqGrades.find(v=>v[0]===r.suggested)[1]}</small>`:''}
                 <div class="pa-import-fields">
-                    ${r.c.foodCombo?select(id+'cap','捕捉形态',r.forms.map(n=>[n,n]),r.cap)+select(id+'grade','归档',iqGrades,r.grade):''}
+                    ${r.c.foodCombo?select(id+'cap','捕捉形态',[...new Set([...r.forms,...r.alternatives,r.cap])].map(n=>[n,n]),r.cap)+select(id+'grade','归档',iqGrades,r.grade):''}
                     ${select(id+'action','本次操作',options,r.action)}
                 </div>
                 ${r.capacity?`<small>同档自动模糊 ${r.capacity} 个 · 剩余 ${r.available} 个${r.action==='add'?'。已选新增，不抵扣模糊名额。':''}</small>`:''}
             </article>`;
         }
-        function refresh(){
+        function refresh(follow){
             iqAllocate(rows,idx);
             const {chosen,summary}=iqTotals(rows);
-            const list=get('iq-list'),expanded=list.querySelector('#pa-iq-existing')?.open;
-            const same=rows.filter(r=>r.same);
-            list.innerHTML=rows.filter(r=>!r.same).map(cardHtml).join('')+
-                (same.length?`<details id="pa-iq-existing" ${expanded?'open':''}>
-                <summary>已有同面板 ${same.length} 只 · 默认跳过，展开核对</summary>
-                <p>${same.map(r=>esc(getGraduationDexNickname(r.matches[0].d))).join('、')}</p>
-                <div class="pa-list">${same.map(cardHtml).join('')}</div></details>`:'');
+            const buckets=Object.fromEntries(Object.keys(groups).map(k=>[k,[]]));
+            for(const r of rows)buckets[group(r)].push(r);
+            if(follow)active=group(follow);
+            if(!buckets[active]?.length)active=Object.keys(groups).find(k=>buckets[k].length);
+            get('iq-nav').innerHTML=Object.entries(groups).map(([k,title])=>{
+                const n=buckets[k].length;
+                return `<button type="button" data-iq-kind="${k}" aria-pressed="${k===active}" ${n?'':'disabled'}>${title}<b>${n}</b></button>`;
+            }).join('');
+            const shown=buckets[active]||[];
+            const notes={
+                review:'面板相近、同链有名额、文件内重复或缺少食材的个体请单独确认，不参与批量选择。',
+                fill:'补全自动模糊名额，不增加出货数。同一个名额只能使用一次。',
+                add:'没有匹配的同档名额。新增毕业或和解同步大仓，打工只进库。',
+                existing:'默认跳过，不覆盖原面板。如果确定是不同个体，仍可单独选择导入。'
+            };
+            get('iq-hint').textContent=notes[active]||'没有可导入的个体。';
+            get('iq-list').innerHTML=shown.map(cardHtml).join('');
             get('iq-summary').textContent=summary;
             get('iq-submit').textContent=`确认导入 ${chosen.length} 只`;
             get('iq-submit').disabled=!chosen.length;
@@ -37702,14 +37764,24 @@ window.FishPanels = (()=>{
             updateBoxUI(false);
             renderGraduationDexList();
         }
-        screen('核对导入','共 '+total+' 只 · 同面板 '+rows.filter(r=>r.same).length+' · 相近 '+rows.filter(r=>r.similar).length+' · 无法读取 '+errors.length,importBox,()=>`
-            <div class="pa-note">捕捉形态默认推测为初始形态，请核对。当前面板也作为捕捉面板，日期留空。培养目标不代表毕业等级。原文件手动毕业按毕业预选，可逐只修改。</div>
+        screen('核对导入','共 '+total+' 只 · 点击分类查看，确认前不会写入',importBox,()=>`
+            <nav id="pa-iq-nav" aria-label="按匹配情况查看"></nav>
+            <details><summary>匹配和导入规则</summary>
+            <p>同一进化链按同一种比较，忽略闪光。性格、食材组合和五格副技能按顺序核对；五格没有同系 M 时，S 与 M 视为相同。只影响匹配，不改面板。</p>
+            <p>捕捉形态默认推测为初始形态，请核对。当前面板也作为捕捉面板，日期留空。培养目标不代表毕业等级。原文件手动毕业按毕业预选，可逐只修改。</p></details>
             ${errors.length?`<details class="pa-warn" open><summary>以下记录不导入</summary>${errors.map(e=>`<p>${esc(e)}</p>`).join('')}</details>`:''}
-            <p>批量只选未处理的个体，跳过同面板、相近及缺食材项。可在卡片中改选，最后统一确认。</p>
-            <div class="pa-tools">${btn('选可补全',()=>batch('fill'))}${btn('选新增出货',()=>batch('add'))}${btn('选新增打工',()=>batch('worker'))}${btn('清空选择',()=>batch('reset'))}</div>
+            <p>跨分类批量选择 · 跳过需核对和已有，最后统一确认</p>
+            <div id="pa-iq-actions">${btn('选可补全',()=>batch('fill'))}${btn('选新增出货',()=>batch('add'))}${btn('选新增打工',()=>batch('worker'))}${btn('清空选择',()=>batch('reset'))}</div>
+            <div id="pa-iq-hint" class="pa-note"></div>
             <div class="pa-list" id="pa-iq-list"></div>
             <div class="pa-import-foot"><b id="pa-iq-summary" aria-live="polite"></b><button type="button" class="pa-btn pa-primary" id="pa-iq-submit"></button></div>`);
         const list=get('iq-list');
+        get('iq-nav').onclick=e=>{
+            const button=e.target.closest('button[data-iq-kind]');
+            if(!button)return;
+            active=button.dataset.iqKind;
+            refresh();
+        };
         list.addEventListener('toggle',e=>{
             if(e.target.matches('details[data-compare]'))rows.find(r=>r.i===+e.target.dataset.compare).compare=e.target.open;
         },true);
@@ -37731,11 +37803,12 @@ window.FishPanels = (()=>{
                     if(el.id.endsWith('-combo')){
                         r.c.foodCombo=el.value;
                         iqMatch(r);
+                    iqTwins(rows);
                     }else r.cap=el.value;
                     if(r.c.foodCombo)iqSuggest(r);
                 }
             }
-            refresh();
+            refresh(r);
             get(el.id.slice(3))?.focus({preventScroll:true});
         };
         get('iq-submit').onclick=submit;
