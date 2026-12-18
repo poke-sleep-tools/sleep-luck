@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.15</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.17</title>
     <script>
         // 仅本次导航绕过旧页面缓存，不把刷新参数留在分享链接中。
         function refreshSite() {
@@ -194,7 +194,7 @@
 </head>
 <body class="p-4 md:p-8 min-h-screen flex flex-col items-center justify-start text-slate-800" onclick="closeSuggestionsOutside(event)">
 
-    <div class="max-w-5xl w-full flex flex-col gap-6">
+    <div id="fish-home" class="max-w-5xl w-full flex flex-col gap-6">
         
         <!-- 头部标题栏 -->
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center bg-slate-900 text-white p-6 rounded-3xl shadow-xl gap-4">
@@ -206,7 +206,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
                         <div class="inline-flex items-center gap-2 whitespace-nowrap">
-                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.15</span>
+                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.17</span>
                             <button type="button" id="site-refresh" onclick="refreshSite()" title="重新加载最新版本"
                                 class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-400/20 active:bg-cyan-400/30 focus-visible:outline-cyan-300">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -5721,6 +5721,7 @@ function saveGraduationDexToLocal(options = {}) {
     localStorage.setItem(getGraduationDexDeletedStorageKey(), JSON.stringify(graduationDexDeleted || {}));
     // 出货库不再自动改写大仓；仅在大仓卡片中做对账提示。
     if (options.syncCloud !== false) scheduleSaveGraduationDexToCloud();
+    window.desktopPins?.invalidate();
 }
 
 function getGraduationCapture(item) {
@@ -10209,6 +10210,7 @@ async function signInUser() {
     loadTodayCheckInsFromLocal();
     rebuildTodayCheckInsFromHistory();
     renderTodayReportUI();
+    window.desktopPins?.ready();
     showToast("登录成功，已切换到账号 Box");
 }
 
@@ -10374,10 +10376,12 @@ async function signOutUser() {
     loadTodayCheckInsFromLocal();
     renderTodayReportUI();
 
+    window.desktopPins?.ready();
     showToast("已退出登录，已切换到游客本地 Box");
 }
 
 function updateAuthUI() {
+    window.desktopPins?.resetAccount();
     const authForm = document.getElementById('auth-form');
     const logoutBtn = document.getElementById('logout-btn');
     const userInfo = document.getElementById('auth-user-info');
@@ -12485,6 +12489,7 @@ function convertRateToObjectiveScore(rate) {
             if (currentCloudUser) rebuildTodayCheckInsFromHistory();
             renderTodayReportUI();
 
+            window.desktopPins?.ready();
             if (isPasswordRecoveryRedirect()) {
                 openPasswordUpdateModal();
             } else window.FishPanels?.remindOnce();
@@ -19813,6 +19818,7 @@ function loadNightCapPikachuState() {
 }
 
 function saveNightCapPikachuState(options = {}) {
+    window.desktopPins?.invalidate();
     nightCapPikachuState = normalizeNightCapPikachuState({
         ...nightCapPikachuState,
         updatedAt: new Date().toISOString()
@@ -20038,17 +20044,21 @@ function normalizeMealPrepPlannerState(raw = {}) {
     };
 }
 
-function loadMealPrepPlannerState() {
+function readMealPrepPlannerState() {
     let local = {};
     try { local = JSON.parse(localStorage.getItem(getMealPrepPlannerStorageKey())) || {}; } catch (_) {}
     const cloudLog = (Array.isArray(historyLogs) ? historyLogs : [])
         .filter(isMealPrepPlannerStateLog)
         .reduce((best, item) => chooseNewerHistoryLog(best, item), null);
-    mealPrepPlannerState = normalizeMealPrepPlannerState(cloudLog?.state || local);
+    return normalizeMealPrepPlannerState(cloudLog?.state || local);
+}
+function loadMealPrepPlannerState() {
+    mealPrepPlannerState = readMealPrepPlannerState();
     return mealPrepPlannerState;
 }
 
 function saveMealPrepPlannerState(options = {}) {
+    window.desktopPins?.invalidate();
     mealPrepPlannerState = normalizeMealPrepPlannerState(Object.assign({}, mealPrepPlannerState, { updatedAt: new Date().toISOString() }));
     try { localStorage.setItem(getMealPrepPlannerStorageKey(), JSON.stringify(mealPrepPlannerState)); } catch (_) {}
     if (currentCloudUser) {
@@ -20290,7 +20300,7 @@ function getMealPrepStargazingCandidates(state = mealPrepPlannerState) {
     return candidates.length ? candidates : [''];
 }
 
-function getMealPrepScenarioMetrics(stock, state = mealPrepPlannerState, stargazingTarget = '') {
+function getMealPrepScenarioMetrics(stock, state = mealPrepPlannerState, stargazingTarget = '', rates = null) {
     const byType = {};
     getMealPrepActiveTypes(state).forEach(type => {
         const demand = getMealPrepRecipeDemandMap(state.recipes?.[type]);
@@ -20308,7 +20318,7 @@ function getMealPrepScenarioMetrics(stock, state = mealPrepPlannerState, stargaz
             ingredients.forEach(name => {
                 const required = horizon * demand[name];
                 const shortage = Math.max(0, required - (Number(stock[name]) || 0));
-                const production = getMealPrepProductionInfo(name, state, stargazingTarget);
+                const production = rates?.get(name) || getMealPrepProductionInfo(name, state, stargazingTarget);
                 const displayHours = shortage <= 0
                     ? 0
                     : (production.daily > 0 ? shortage / production.daily * 24 : Infinity);
@@ -20337,8 +20347,8 @@ function getMealPrepScenarioMetrics(stock, state = mealPrepPlannerState, stargaz
     return byType;
 }
 
-function getMealPrepOptimizationTuple(stock, state = mealPrepPlannerState, stargazingTarget = '') {
-    const scenarios = getMealPrepScenarioMetrics(stock, state, stargazingTarget);
+function getMealPrepOptimizationTuple(stock, state = mealPrepPlannerState, stargazingTarget = '', rates = null) {
+    const scenarios = getMealPrepScenarioMetrics(stock, state, stargazingTarget, rates);
     const activeTypes = getMealPrepActiveTypes(state);
     // 前3顿最重要，但不能把800格机械地全部换成“三类各备满3顿”。
     // 把3/6/9顿的补货压力按 3/2/1 加权，并除以顿数统一量纲：
@@ -20385,19 +20395,21 @@ function buildMealPrepStockForFixedStargazingTarget(normalized, activeTypes, ing
         )));
     });
     let used = startupTotal;
-    let current = getMealPrepOptimizationTuple(stock, normalized, stargazingTarget);
+    // 恢复桌面图表时也会计算。一次固定观星目标的试算中，只有库存变化，产量不变。
+    const rates = new Map(ingredientNames.map(name => [name, getMealPrepProductionInfo(name, normalized, stargazingTarget)]));
+    let current = getMealPrepOptimizationTuple(stock, normalized, stargazingTarget, rates);
     while (used < normalized.capacity) {
         let best = null;
         ingredientNames.forEach(name => {
             if ((stock[name] || 0) >= (maximumUsefulStock[name] || 0)) return;
             stock[name] = (stock[name] || 0) + 1;
-            const candidate = getMealPrepOptimizationTuple(stock, normalized, stargazingTarget);
+            const candidate = getMealPrepOptimizationTuple(stock, normalized, stargazingTarget, rates);
             stock[name] -= 1;
             if (!best || compareMealPrepOptimizationTuples(candidate.tuple, best.result.tuple) < 0) {
                 best = { name, result: candidate };
             } else if (best && compareMealPrepOptimizationTuples(candidate.tuple, best.result.tuple) === 0) {
-                const candidateRate = getMealPrepProductionInfo(name, normalized, stargazingTarget).daily;
-                const bestRate = getMealPrepProductionInfo(best.name, normalized, stargazingTarget).daily;
+                const candidateRate = rates.get(name).daily;
+                const bestRate = rates.get(best.name).daily;
                 if (candidateRate < bestRate || (candidateRate === bestRate && name.localeCompare(best.name, 'zh-CN') < 0)) {
                     best = { name, result: candidate };
                 }
@@ -20483,6 +20495,7 @@ function formatMealPrepDuration(value) {
 }
 
 function renderMealPrepResultHtml(result) {
+    window.desktopPins?.publish(result);
     if (!result?.ok) {
         if (result?.reason === 'missing_production') {
             return `<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-bold text-amber-800"><i class="fa-solid fa-triangle-exclamation"></i> 请先填写这些食材的满体理论24小时产量，或者填写实际覆盖值：<strong>${result.missingProduction.map(escapeHtml).join('、')}</strong>。实际覆盖填写0时会按无法现产计算；只有留空才会使用理论值。</div>`;
@@ -30772,7 +30785,9 @@ async function calculateAndRenderWeeklyCooking() {
     function liveCookingSameRecordContent(left,right){
         return !!left&&!!right&&JSON.stringify(liveCookingRecordContent(left))===JSON.stringify(liveCookingRecordContent(right));
     }
+    let liveCookingLoadedFor=null;
     function loadLiveCookingData(){
+        liveCookingLoadedFor=liveCookingStorageKey();
         let local={};try{local=JSON.parse(localStorage.getItem(liveCookingStorageKey())||'{}')||{};}catch(_){}
         liveCookingPendingMealSyncIds=new Set(Array.isArray(local.pendingMealSyncIds)?local.pendingMealSyncIds.map(String):[]);
         const cloudState=(Array.isArray(historyLogs)?historyLogs:[]).filter(isLiveCookingStateLog).reduce(liveCookingNewest,null);
@@ -30792,14 +30807,16 @@ async function calculateAndRenderWeeklyCooking() {
         if(liveCookingDedicatedCloudSupport!==true)return liveCookingRecords;
         const currentWeek=liveCookingMonday(),viewWeek=String(liveCookingState?.viewWeek||currentWeek);
         const earliestWeek=liveCookingShiftWeek(currentWeek,-16);
+        const pinnedWeeks=window.desktopPins?.cookingWeeks();
         const pendingIds=liveCookingPendingMealSyncIds;
         return (Array.isArray(liveCookingRecords)?liveCookingRecords:[]).filter(item=>{
             if(!item)return false;
             const id=String(item.id||''),week=String(item.weekStart||'');
-            return pendingIds.has(id)||week===viewWeek||week>=earliestWeek;
+            return pendingIds.has(id)||week===viewWeek||week>=earliestWeek||pinnedWeeks?.has(week);
         });
     }
     function persistLiveCookingLocal(){
+        window.desktopPins?.refreshCooking();
         try{
             localStorage.setItem(liveCookingStorageKey(),JSON.stringify({
                 state:liveCookingState,
@@ -30888,7 +30905,11 @@ async function calculateAndRenderWeeklyCooking() {
                 return !!local&&!!remote&&liveCookingSameRecordContent(local,remote);
             }).map(row=>String(row.record_id));
             liveCookingDedicatedCloudSupport=true;mergeLiveCookingCloudRecords(remoteRows);
-            if(stateResult.data?.state){const remote=normalizeLiveCookingState({...stateResult.data.state,updatedAt:stateResult.data.updated_at||stateResult.data.state.updatedAt});if((Date.parse(remote.updatedAt)||0)>=(Date.parse(liveCookingState?.updatedAt)||0))liveCookingState=remote;}
+            if(stateResult.data?.state){
+                const remote=normalizeLiveCookingState({...stateResult.data.state,updatedAt:stateResult.data.updated_at||stateResult.data.state.updatedAt});
+                // 读取图钉所在周时，不能把当前正在编辑的周切到另一台设备上次查看的周。
+                if((Date.parse(remote.updatedAt)||0)>=(Date.parse(liveCookingState?.updatedAt)||0))liveCookingState={...remote,viewWeek:liveCookingState.viewWeek};
+            }
             persistLiveCookingLocal();return {ok:true,dedicated:true,count:remoteRows.length,recordIds:confirmedRecordIds};
         }catch(error){
             if(isLiveCookingCloudTableMissing(error)){liveCookingDedicatedCloudSupport=false;return {ok:false,missingTable:true,error};}
@@ -31051,13 +31072,13 @@ async function calculateAndRenderWeeklyCooking() {
             return {ok:true};
         }catch(error){console.error('料理周历读取账号数据失败：',error);return {ok:false,error};}
     }
-    async function refreshLiveCookingFromCloud(){
+    async function refreshLiveCookingFromCloud(pinWeek){
         if(!currentCloudUser||typeof supabaseClient==='undefined')return {ok:true,guest:true};
-        const userId=currentCloudUser.id,weekStart=liveCookingState?.viewWeek||liveCookingMonday();
+        const userId=currentCloudUser.id,weekStart=pinWeek||liveCookingState?.viewWeek||liveCookingMonday();
         const fast=liveCookingDedicatedCloudSupport===false?{ok:false,missingTable:true}:await fetchLiveCookingDedicatedWeek(userId,weekStart);
         if(fast?.ok){
             // 新表只阻塞读取当前周；旧 history_logs 的兼容导入在界面显示后后台进行。
-            queueLiveCookingLegacyImport(userId);
+            if(!pinWeek)queueLiveCookingLegacyImport(userId);
             const confirmedIds=new Set(fast.recordIds||[]);liveCookingPendingMealSyncIds.forEach(id=>{if(confirmedIds.has(String(id)))liveCookingPendingMealSyncIds.delete(String(id));});
             persistLiveCookingLocal();restoreLiveCookingPlanForWeek();
             if(liveCookingPendingMealSyncIds.size)setTimeout(()=>{void syncLiveCookingAfterMealEdit();},500);
@@ -31581,9 +31602,60 @@ async function calculateAndRenderWeeklyCooking() {
         finally{liveCookingCalculationRunning=false;document.getElementById('live-cooking-recalculate-overlay')?.remove();}
     };
 
-    window.openLiveCookingPlannerModal=async function(){
+    // 图钉只保存布局；日期导航独立，餐次始终使用完整周历的同一份记录与编辑器。
+    function selectCookingWeek(week){
+        liveCookingState.viewWeek=week;
+        liveCookingState.weekTypes[week]=getLiveCookingWeekType(week);
+        restoreLiveCookingPlanForWeek();
+    }
+    function renderPinnedCooking(week){
+        if(liveCookingLoadedFor!==liveCookingStorageKey())loadLiveCookingData();
+        const type=getLiveCookingWeekType(week),today=liveCookingDateKey(new Date());
+        const records=new Map(getLiveCookingWeekRecords(week).map(r=>[r.slotIndex,r]));
+        const eaten=[...records.values()].filter(r=>!r.skipped);
+        const total=eaten.reduce((n,r)=>n+r.energy,0),hits=eaten.filter(r=>r.extraTasty).length;
+        const shortDate=d=>`${d.getMonth()+1}/${d.getDate()}`;
+        const range=shortDate(liveCookingWeekDate(week,0))+' – '+shortDate(liveCookingWeekDate(week,6));
+        const rows=LIVE_COOKING_DAYS.map((day,i)=>{
+            const date=liveCookingWeekDate(week,i);
+            const cells=LIVE_COOKING_SLOTS.map((slot,j)=>{
+                const index=3*i+j,r=records.get(index),label=liveCookingSlotLabel(index);
+                const pending=r&&liveCookingPendingMealSyncIds.has(String(r.id));
+                let desc='点击录入',value='＋',style='empty';
+                if(r?.skipped){
+                    desc='未吃，点击补录';value='—';style='skip';
+                }else if(r){
+                    const bonus='+'+liveCookingScreenCrit(r.visibleCritBonus,index)+'%';
+                    desc=`${r.mealName} · ${liveCookingFormatNumber(r.energy)} · ${bonus}${r.extraTasty?' · 暴击':''}，点击修改`;
+                    value=`<b>${liveCookingCompactEnergy(r.energy)}</b><small>${bonus}${r.extraTasty?' !':''}</small>`;
+                    style=r.extraTasty?'hit':'meal';
+                }
+                const title=liveCookingEscape(`${shortDate(date)} ${label} · ${desc}${pending?' · 待同步':''}`);
+                return `<button type="button" data-cook="${index}" class="${style}${pending?' pending':''}" title="${title}" aria-label="${title}">${value}</button>`;
+            }).join('');
+            return `<div class="fw-day${liveCookingDateKey(date)===today?' today':''}"><span>${day.slice(-1)}<small>${shortDate(date)}</small></span>${cells}</div>`;
+        }).join('');
+        const options=Object.entries(LIVE_COOKING_TYPES).map(([key,m])=>`<option value="${key}" ${key===type?'selected':''}>${m.label}</option>`).join('');
+        return `<div class="fw-cook" data-week="${week}">
+            <div class="fw-title"><b>料理周历</b><select aria-label="本周料理类型" data-cuisine>${options}</select></div>
+            <div class="fw-nav"><button type="button" data-cook="prev" aria-label="上周">‹</button>
+            <button type="button" data-cook="today" title="${week} · 回到本周">${range}</button>
+            <button type="button" data-cook="next" aria-label="下周">›</button></div>
+            <div class="fw-day fw-head"><span>周</span>${LIVE_COOKING_SLOTS.map(s=>`<span>${s.label[0]}<i>餐</i></span>`).join('')}</div>
+            ${rows}
+            <div class="fw-sum"><b title="总能量 ${liveCookingFormatNumber(total)}">${liveCookingCompactEnergy(total)} 能量</b><span>暴击 ${hits}/${eaten.length}</span></div>
+            <button type="button" data-cook="full">完整周历 ›</button>
+        </div>`;
+    }
+    window.liveCookingPin={
+        render:renderPinnedCooking,monday:liveCookingMonday,shift:liveCookingShiftWeek,refresh:refreshLiveCookingFromCloud,
+        edit(week,index){selectCookingWeek(week);window.openLiveCookingMealEditor(index);},
+        changeType(week,type){selectCookingWeek(week);window.updateLiveCookingWeekType(type);}
+    };
+    window.openLiveCookingPlannerModal=async function(weekStart){
         if(typeof loadWeeklyCookingState==='function')try{loadWeeklyCookingState();}catch(_){}
         loadLiveCookingData();
+        if(typeof weekStart==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(weekStart))selectCookingWeek(weekStart);
         let modal=document.getElementById('live-cooking-planner-modal');if(!modal){modal=document.createElement('div');modal.id='live-cooking-planner-modal';document.body.appendChild(modal);}
         document.body.classList.add('overflow-hidden');
         try{renderLiveCookingModal();installLiveCookingMobileTapHandler(modal);}catch(error){console.error(error);modal.innerHTML=`<div class="fixed inset-0 z-[105] flex items-center justify-center bg-slate-950/70 p-4"><div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl"><div class="text-base font-black text-rose-700">界面载入失败</div><div class="mt-2 text-[10px] font-bold leading-relaxed text-slate-600">${liveCookingEscape(error?.message||error)}</div><div class="mt-4 flex justify-end gap-2"><button onclick="closeLiveCookingPlannerModal()" class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-black">关闭</button><button onclick="closeLiveCookingPlannerModal();openLiveCookingPlannerModal()" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-black text-white">重试</button></div></div></div>`;return;}
@@ -31655,11 +31727,22 @@ async function calculateAndRenderWeeklyCooking() {
         }catch(error){console.error(error);if(typeof showToast==='function')showToast(`导出失败：${error?.message||error}`);else alert(`导出失败：${error?.message||error}`);}
     };
 
+    function checkCookingEditorWeek(){
+        const editor=document.getElementById('live-cooking-meal-editor');
+        if(!editor)return false;
+        if(editor.dataset.owner!==liveCookingStorageKey()){
+            editor.remove();showToast('账号已切换，请重新打开这一餐');return false;
+        }
+        if(editor.dataset.week!==liveCookingState.viewWeek)selectCookingWeek(editor.dataset.week);
+        return true;
+    }
     window.openLiveCookingMealEditor=function(slotIndex){
         const week=liveCookingState.viewWeek,index=Math.max(0,Math.min(20,Number(slotIndex)||0)),existing=getLiveCookingRecord(week,index),type=existing?.mealType||getLiveCookingWeekType(week),meals=getLiveCookingMeals(type),defaultMeal=getLiveCookingDefaultMeal(index,type),currentId=existing?.mealId||defaultMeal?.id||0;
         document.getElementById('live-cooking-meal-editor')?.remove();
         const editor=document.createElement('div');editor.id='live-cooking-meal-editor';editor.className='fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm';editor.onclick=event=>{if(event.target===editor)editor.remove();};
         editor.innerHTML=`<div class="w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl"><div class="flex items-center justify-between bg-stone-800 px-4 py-3 text-white"><div><div class="text-base font-black">${liveCookingSlotLabel(index)}</div><div class="text-[9px] font-bold text-white/70">只记录它属于哪一餐；系统已先选好推荐料理，你可以修改</div></div><button onclick="document.getElementById('live-cooking-meal-editor')?.remove()" class="h-8 w-8 rounded-full bg-white/15 text-lg font-black">×</button></div><div class="space-y-3 p-4"><label class="block"><span class="text-[9px] font-black text-slate-500">料理</span><select id="live-cooking-edit-meal" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-black">${meals.map(meal=>`<option value="${meal.id}" ${Number(currentId)===Number(meal.id)?'selected':''}>${liveCookingEscape(meal.name)}（${meal.ingredients.reduce((s,x)=>s+Number(x.amount||0),0)}格）</option>`).join('')}</select><span class="mt-1 block text-[8px] font-bold text-indigo-500">默认顺序：本餐预测 → 本周最近实录 → 系统推荐；不会替你直接保存。</span></label><div class="grid grid-cols-2 gap-3"><label><span class="text-[9px] font-black text-slate-500">实际获得能量</span><input id="live-cooking-edit-energy" type="number" min="0" value="${existing?.energy||''}" placeholder="例如 128000" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-black"></label><label><span class="text-[9px] font-black text-slate-500">游戏画面上的暴击加成</span><div class="mt-1 flex items-center"><span class="rounded-l-xl border border-r-0 border-slate-200 bg-slate-50 px-2 py-2 text-sm font-black">+</span><input id="live-cooking-edit-crit" type="number" min="${liveCookingSundayDisplayBonus(index)}" max="${liveCookingSundayDisplayBonus(index)+70}" value="${liveCookingScreenCrit(existing?.visibleCritBonus??liveCookingState.visibleCritBonus,index)}" class="w-full rounded-r-xl border border-slate-200 px-3 py-2 text-sm font-black"></div><small class="text-slate-500">${liveCookingSundayDisplayBonus(index)?'周日画面已含 +20%；填 +90% 即实际 100%。':'照游戏画面填；实际另加隐藏 10%。'}</small></label></div><label class="flex items-center gap-2 rounded-xl border border-fuchsia-200 bg-fuchsia-50 p-3 text-xs font-black text-fuchsia-800"><input id="live-cooking-edit-tasty" type="checkbox" ${existing?.extraTasty?'checked':''}> 这顿料理发生了暴击</label><label class="block"><span class="text-[9px] font-black text-slate-500">备注（可选）</span><input id="live-cooking-edit-note" value="${liveCookingEscape(existing?.note||'')}" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="例如临时改做小菜"></label><label class="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-[9px] font-bold text-slate-600"><input id="live-cooking-edit-deduct" type="checkbox" ${existing?'':'checked'} class="mt-0.5"><span>保存时按所选食谱从当前库存扣除食材。若你填写的已经是饭后库存，请取消勾选。</span></label><div class="flex flex-wrap justify-end gap-2 pt-1">${existing?'<button onclick="deleteLiveCookingMeal('+index+')" class="mr-auto rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-black text-rose-700">删除记录</button>':''}<button onclick="skipLiveCookingMeal(${index})" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-black text-slate-600">标记未吃／跳过</button><button onclick="saveLiveCookingMeal(${index})" class="rounded-xl bg-slate-900 px-5 py-2 text-xs font-black text-white">保存记录</button></div></div></div>`;
+        editor.dataset.week=week;
+        editor.dataset.owner=liveCookingStorageKey();
         document.body.appendChild(editor);
     };
     function finishLiveCookingMealEdit(message,recordId){
@@ -31673,6 +31756,7 @@ async function calculateAndRenderWeeklyCooking() {
         });
     }
     window.saveLiveCookingMeal=function(slotIndex){
+        if(!checkCookingEditorWeek())return;
         const week=liveCookingState.viewWeek,index=Number(slotIndex),mealId=Number(document.getElementById('live-cooking-edit-meal')?.value)||0,meal=typeof window.getCookingDatabaseMeal==='function'?window.getCookingDatabaseMeal(mealId):null,existing=getLiveCookingRecord(week,index),extraTasty=!!document.getElementById('live-cooking-edit-tasty')?.checked;
         const critInput=document.getElementById('live-cooking-edit-crit');if(critInput&&!critInput.reportValidity())return;
         const closesPreviousWeek=index===0&&getLiveCookingWeekRecords(liveCookingShiftWeek(week,-1)).some(item=>!item.removed);
@@ -31686,11 +31770,13 @@ async function calculateAndRenderWeeklyCooking() {
         }catch(error){console.error('保存料理记录失败：',error);if(typeof showToast==='function')showToast(`保存失败：${error?.message||error}`);}
     };
     window.skipLiveCookingMeal=function(slotIndex){
+        if(!checkCookingEditorWeek())return;
         const week=liveCookingState.viewWeek,index=Number(slotIndex),existing=getLiveCookingRecord(week,index);
         try{const saved=saveLiveCookingRecord({...(existing||{}),weekStart:week,slotIndex:index,mealType:getLiveCookingWeekType(week),mealId:0,mealName:'',energy:0,visibleCritBonus:0,extraTasty:false,skipped:true,removed:false});invalidateLiveCookingPlan();finishLiveCookingMealEdit(`${liveCookingSlotLabel(index)}已在本机标记为未吃`,saved.id);}
         catch(error){console.error('标记未吃失败：',error);if(typeof showToast==='function')showToast(`保存失败：${error?.message||error}`);}
     };
     window.deleteLiveCookingMeal=function(slotIndex){
+        if(!checkCookingEditorWeek())return;
         const week=liveCookingState.viewWeek,index=Number(slotIndex),existing=getLiveCookingRecord(week,index);if(!existing)return;if(!confirm(`删除${liveCookingSlotLabel(index)}的料理记录？`))return;
         try{const saved=saveLiveCookingRecord({...existing,removed:true});invalidateLiveCookingPlan();finishLiveCookingMealEdit(`${liveCookingSlotLabel(index)}记录已在本机删除`,saved.id);}
         catch(error){console.error('删除料理记录失败：',error);if(typeof showToast==='function')showToast(`删除失败：${error?.message||error}`);}
@@ -37956,6 +38042,391 @@ window.FishPanels = (()=>{
     }
     return {importBox,preferences,remindOnce,complete,speciesScore,aggregateScore,resetScores,open,card,placeholders,reindex,hbGraduates,live,report,makeIndex,entry,byId,promote};
 
+})();
+</script>
+<!-- 桌面左侧留白：图钉盒。占用范围跟随首页实际左边界，不参与首页排版。 -->
+<style>
+#fish-wall{position:fixed;inset:0 auto 0 0;pointer-events:none;z-index:12;isolation:isolate;overflow:hidden;color:#31475a;font:13px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+#fish-wall[hidden],#fish-wall [hidden]{display:none!important}
+#fish-wall *{box-sizing:border-box}
+#fish-wall button{border:0;padding:0;background:none;color:inherit;cursor:pointer;font:inherit;text-align:inherit;pointer-events:auto}
+#fish-wall button:focus-visible{outline:2px solid #138a87;outline-offset:2px}
+#fish-wall .fw-box,#fish-wall .fw-pin{display:grid;place-items:center;touch-action:none;user-select:none;cursor:grab}
+#fish-wall .fw-box{position:absolute;left:16px;top:20px;width:44px;height:42px;opacity:.52;transition:opacity .15s,background .15s;border-radius:12px;z-index:3}
+#fish-wall .fw-box:is(:hover,:focus-visible),#fish-wall.moving .fw-box{opacity:1;background:#ffffffb8}
+#fish-wall .fw-box.collect{background:#c8f2e9;outline:2px dashed #45988f}
+#fish-wall .fw-box svg{width:34px;height:34px;filter:drop-shadow(0 2px 2px #1e385725)}
+#fish-wall .fw-item{position:absolute;width:32px;pointer-events:none}
+#fish-wall .fw-pin{position:relative;z-index:1;width:32px;height:32px;margin:auto;filter:drop-shadow(1px 3px 2px #17334e36)}
+#fish-wall .fw-pin svg{width:26px;height:26px;transition:transform .15s}
+#fish-wall .fw-pin:hover svg{transform:translateY(-2px) rotate(-8deg)}
+#fish-wall.moving .fw-pin{cursor:grabbing}
+#fish-wall .fw-note,#fish-wall .fw-menu{pointer-events:auto;background:#fffefa;border:1px solid #dce3e9;border-radius:13px;box-shadow:0 6px 18px #3649660d,0 2px 3px #3649660b}
+#fish-wall .fw-note{margin-top:-15px;padding:18px 13px 10px;max-height:calc(100vh - 106px);overflow:auto;scrollbar-width:thin}
+#fish-wall .fw-title{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+#fish-wall .fw-title b{font-size:14px;color:#243845}
+#fish-wall .fw-title small{font-weight:600;color:#738699;font-size:11px}
+#fish-wall .fw-line{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:9px;padding:6px 0;border-top:1px solid #edf0ef}
+#fish-wall .fw-line b{font-size:14px;font-variant-numeric:tabular-nums;color:#b35825}
+#fish-wall .fw-line span{position:relative;isolation:isolate;font-weight:600;overflow-wrap:anywhere}
+#fish-wall .fw-line span:before{content:'';position:absolute;inset:0 auto 0 -4px;width:var(--bar);background:#e2f3ee;border-radius:4px;z-index:-1}
+#fish-wall .fw-note button{font-size:12px;font-weight:600;color:#387a76;margin-top:6px}
+#fish-wall .fw-note button:hover{text-decoration:underline}
+#fish-wall .fw-menu{position:absolute;z-index:4;width:min(204px,calc(100% - 12px));padding:7px;background:#fff}
+#fish-wall .fw-menu small{display:block;padding:5px 7px;color:#738699;font-size:11px}
+#fish-wall .fw-menu button{display:block;width:100%;font-weight:600;border-radius:7px;padding:8px}
+#fish-wall .fw-menu button:hover{background:#edf7f5;color:#126561}
+#fish-wall.compact .fw-note{padding:18px 7px 9px}
+#fish-wall.compact .fw-line{gap:3px;font-size:11px}
+#fish-wall.compact .fw-title b,#fish-wall.compact .fw-line b{font-size:12px}
+#fish-wall .fw-cook{container-type:inline-size;font-variant-numeric:tabular-nums}
+#fish-wall .fw-cook select{font-family:inherit;font-size:12px;font-weight:600;border:1px solid #d9e6e2;border-radius:7px;color:#387a76;background:#f1f8f6;padding:3px 4px;cursor:pointer}
+#fish-wall .fw-cook button{margin:0;text-align:center;border-radius:6px;min-width:0}
+#fish-wall .fw-cook button:hover{background:#e5f3f0;text-decoration:none;color:#166963}
+#fish-wall .fw-nav{display:grid;grid-template-columns:25px 1fr 25px;background:#f3f5f6;border-radius:7px}
+#fish-wall .fw-nav button{height:26px;line-height:1;color:#4d6272}
+#fish-wall .fw-nav button[aria-label]{font-size:19px}
+#fish-wall .fw-day{display:grid;grid-template-columns:38px repeat(3,minmax(0,1fr));gap:4px;align-items:stretch;text-align:center;margin-top:4px;font-weight:650}
+#fish-wall .fw-day>span{align-self:center}
+#fish-wall .fw-day small{display:block;font-size:10px;line-height:1.35;font-weight:500;color:#687f89}
+#fish-wall .fw-head{color:#6a7985;font-size:11px;margin-block:8px 5px}
+#fish-wall .fw-head i{font-style:normal}
+#fish-wall .fw-day.today>span{color:#127568}
+#fish-wall .fw-day.today{background:#ddf3ee;border-radius:7px}
+#fish-wall .fw-day button{height:38px;background:#f3f5f6;color:#31475a;line-height:1.35}
+#fish-wall .fw-day button:is(.empty,.skip){color:#81929c;background:#f4f6f77d;font-size:15px}
+#fish-wall .fw-day .skip{color:#667989}
+#fish-wall .fw-day button b{display:block;white-space:nowrap}
+#fish-wall .fw-day .hit{background:#fcebf0;color:#bb355d}
+#fish-wall .fw-day .hit small{display:inline-block;color:white;background:#c93e68;border-radius:10px;font-weight:700;padding:0 4px}
+#fish-wall .fw-day .pending{border-bottom:2px dotted #d2a761}
+#fish-wall .fw-day button:hover{box-shadow:inset 0 0 0 1px #65aaa4}
+#fish-wall .fw-sum{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:12px;gap:3px;padding:8px 0 5px;border-top:1px solid #edf0ef;margin-top:8px}
+#fish-wall .fw-sum span{color:#b53861;font-weight:600}
+@container (max-width:218px){
+    #fish-wall .fw-day{grid-template-columns:16px repeat(3,minmax(0,1fr));gap:2px}
+    #fish-wall .fw-day>span small,#fish-wall .fw-head i{display:none}
+    #fish-wall .fw-day button{font-size:11px}
+    #fish-wall .fw-nav{grid-template-columns:18px 1fr 18px}
+    #fish-wall .fw-nav button:not([aria-label]){font-size:11px}
+}
+@container (max-width:160px){
+    #fish-wall .fw-day button{height:30px}
+    #fish-wall .fw-day button:is(.meal,.hit) b,#fish-wall .fw-day button.hit small,#fish-wall .fw-day button.meal small{display:none}
+    #fish-wall .fw-day .meal:before{content:'✓';color:#188272}
+    #fish-wall .fw-day .hit:before{content:'✦';font-size:15px}
+    #fish-wall .fw-nav button:not([aria-label]){font-size:10px;line-height:1.3;height:auto;min-height:28px}
+    #fish-wall .fw-sum{font-size:11px}
+}
+@media print{#fish-wall{display:none}}
+</style>
+<aside id="fish-wall" aria-label="桌面图钉" hidden>
+    <button type="button" class="fw-box" aria-label="图钉盒，取一枚图钉" title="图钉盒 · 点击或拖出一枚图钉，拖回来收起">
+        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <rect x="3" y="12" width="34" height="16" rx="5" fill="#738da2"/>
+            <path d="M16 23L10 9M21 25L24 7M25 26L33 15" stroke="#596b7c" stroke-width="2"/>
+            <circle cx="10" cy="10" r="5" fill="#db9079"/><circle cx="24" cy="8" r="5" fill="#65aaa4"/><circle cx="32" cy="15" r="4" fill="#d9ac64"/>
+            <path d="M2 18h36l-3 14q-.5 3-4 3H9q-3 0-4-3Z" fill="#91aabe" stroke="#738da2"/>
+            <rect x="13" y="23" width="14" height="6" rx="2" fill="#f8f8ef"/>
+        </svg>
+    </button>
+    <div class="fw-menu" hidden></div>
+</aside>
+<script>
+window.desktopPins=(()=>{
+    const wall=document.getElementById('fish-wall'),home=document.getElementById('fish-home');
+    const box=wall.querySelector('.fw-box'),menu=wall.querySelector('.fw-menu');
+    const desktop=matchMedia('(min-width: 1152px) and (any-pointer: fine)');
+    const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+    const storageKey=()=>`fish_desktop_pins_v1_${currentCloudUser?.id||'guest'}`;
+    let owner=null,pins=[],active=null,drag=null,cache=null,timer=0;
+    const charts=new Map([
+        ['stock',{name:'建议提前库存',render:stockChart}],
+        ['cooking',{name:'料理周历',render:cookingChart}]
+    ]);
+    let cookFrame=0;
+    function refreshCooking(){
+        if(cookFrame||wall.hidden||!pins.some(p=>p.chart==='cooking'))return;
+        cookFrame=requestAnimationFrame(()=>{
+            cookFrame=0;
+            if(owner===storageKey()&&!wall.hidden)for(const p of pins)if(p.chart==='cooking')paint(p);
+        });
+    }
+    function cookingChart(p){
+        if(wall.hidden)return '';
+        const week=p.week||window.liveCookingPin.monday();
+        const html=window.liveCookingPin.render(week);
+        if(p.loadedWeek!==week){
+            p.loadedWeek=week;
+            void window.liveCookingPin.refresh(week).then(result=>{
+                if(result?.ok===false&&!result.staleUser&&pins.includes(p)&&p.loadedWeek===week){
+                    showToast('料理周历暂时无法同步，当前显示本机记录');
+                }
+            });
+        }
+        return html;
+    }
+    function cookingAction(button){
+        const p=pins.find(item=>item.note.contains(button));
+        if(!p||owner!==storageKey())return;
+        const week=button.closest('.fw-cook').dataset.week,action=button.dataset.cook;
+        if(action==='full')return window.openLiveCookingPlannerModal(week);
+        if(action===undefined)return window.liveCookingPin.changeType(week,button.value);
+        if(/^\d+$/.test(action))return window.liveCookingPin.edit(week,Number(action));
+        p.week=action==='today'?null:window.liveCookingPin.shift(week,action==='prev'?-1:1);
+        p.loadedWeek=null;
+        paint(p);
+        p.note.querySelector(`[data-cook="${action}"]`)?.focus({preventScroll:true});
+    }
+    function stockChart(){
+        if(!cache)return '<small>正在读取备料方案…</small>';
+        const result=cache;
+        let body='';
+        if(result.ok&&result.ingredientNames.length){
+            const max=Math.max(1,...result.ingredientNames.map(n=>result.stock[n]));
+            const mode=result.activeTypes.length===1?MEAL_PREP_TYPE_META[result.activeTypes[0]].label:'三类随机';
+            body=`<div class="fw-title"><b>建议提前库存</b><small>${escapeHtml(mode)} · ${formatTrainingNumber(result.used)} 格</small></div>`+
+                result.ingredientNames.map(name=>{
+                    const n=result.stock[name]||0;
+                    return `<div class="fw-line"><span style="--bar:${100*n/max}%">${escapeHtml(name)}</span><b>${formatTrainingNumber(n)}</b></div>`;
+                }).join('');
+        }else{
+            const tip=result.reason==='missing_production'?'请先补充产量：'+result.missingProduction.join('、'):
+                result.reason==='capacity_too_small'?`背包还差 ${result.shortage} 格，请调整容量。`:'请先在备料规划中计算方案。';
+            body=`<div class="fw-title"><b>建议提前库存</b></div><div>${escapeHtml(tip)}</div>`;
+        }
+        return body+'<button type="button" data-prep>备料规划 ›</button>';
+    }
+    function publish(result){
+        if(owner!==storageKey()||wall.hidden)return;
+        clearTimeout(timer);
+        cache=result;
+        for(const p of pins)if(p.chart==='stock')paint(p);
+    }
+    function requestStock(){
+        clearTimeout(timer);
+        if(cache||wall.hidden||!pins.some(p=>p.chart==='stock'))return;
+        timer=setTimeout(()=>{
+            if(owner!==storageKey()||wall.hidden||!pins.some(p=>p.chart==='stock'))return;
+            try{publish(buildMealPrepRecommendation(readMealPrepPlannerState()));}
+            catch(e){console.warn('读取备料建议失败',e);publish({ok:false});}
+        },120);
+    }
+    function invalidate(){
+        cache=null;
+        requestStock();
+    }
+    function persist(){
+        if(owner!==storageKey())return;
+        try{localStorage.setItem(owner,JSON.stringify(pins.map(({x,y,chart})=>({x,y,chart}))));}
+        catch{showToast('无法保存图钉布局，本次仍可使用');}
+    }
+    function locate(p){
+        const w=wall.clientWidth,h=wall.clientHeight;
+        const width=p.chart?Math.min(294,w-16):32;
+        p.el.style.width=width+'px';
+        p.el.style.left=clamp(p.x*w-width/2,8,w-width-8)+'px';
+        p.el.style.top=clamp(p.y*h,70,h-p.el.offsetHeight-10)+'px';
+    }
+    function paint(p){
+        const chart=charts.get(p.chart);
+        p.note.hidden=!chart;
+        const html=chart?chart.render(p):'';
+        if(p.html!==html){p.note.innerHTML=html;p.html=html;}
+        p.pin.setAttribute('aria-label',chart?`图钉 · ${chart.name}`:'空图钉 · 选择图表');
+        locate(p);
+    }
+    function makePin(x,y,chart=''){
+        const el=document.createElement('div');
+        el.className='fw-item';
+        el.innerHTML=`<button type="button" class="fw-pin" aria-expanded="false" title="点击选图 · 拖动移位 · 拖回图钉盒收起">
+            <svg viewBox="0 0 28 28" aria-hidden="true" fill="none">
+                <path d="M7 24L14 13" stroke="#627987" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="14" cy="14" r="7.5" fill="#26655f"/>
+                <path d="M9 11l4-6 10 6-4 6Z" fill="#438f87"/>
+                <circle cx="18" cy="8" r="6.5" fill="#65b3a8" stroke="#37867b"/>
+                <path d="M15 7q1-2 3-2" stroke="#d5fff6" stroke-width="2" stroke-linecap="round"/>
+            </svg></button><div class="fw-note" hidden></div>`;
+        const p={x,y,chart,el,pin:el.firstElementChild,note:el.lastElementChild};
+        pins.push(p);
+        wall.insertBefore(el,menu);
+        paint(p);
+        return p;
+    }
+    function dismiss(){
+        active?.pin.setAttribute('aria-expanded','false');
+        active=null;menu.hidden=true;
+    }
+    function putBack(p){
+        dismiss();
+        p.el.remove();
+        pins=pins.filter(other=>other!==p);
+        persist();
+        box.focus({preventScroll:true});
+    }
+    function toggle(p){
+        const again=active===p;
+        dismiss();
+        if(again)return;
+        active=p;
+        p.pin.setAttribute('aria-expanded','true');
+        menu.innerHTML='<small>图钉 · 拖动可移位</small>';
+        function action(label,fn){
+            const b=document.createElement('button');
+            b.type='button';b.textContent=label;
+            b.onclick=()=>{dismiss();fn();};
+            menu.append(b);
+        }
+        function setChart(chart){
+            p.chart=chart;p.loadedWeek=null;paint(p);requestStock();persist();
+            p.pin.focus({preventScroll:true});
+        }
+        for(const [key,chart] of charts){
+            if(key!==p.chart)action('钉上 · '+chart.name,()=>setChart(key));
+        }
+        if(p.chart)action('摘下图表，保留图钉',()=>setChart(''));
+        action('放回图钉盒',()=>putBack(p));
+        menu.hidden=false;
+        const rect=p.pin.getBoundingClientRect();
+        menu.style.left=clamp(rect.left+16-menu.offsetWidth/2,6,wall.clientWidth-menu.offsetWidth-6)+'px';
+        menu.style.top=(rect.bottom+menu.offsetHeight+6<=wall.clientHeight?rect.bottom:rect.top-menu.offsetHeight)+'px';
+    }
+    function take(){
+        let y=105;
+        for(;y<wall.clientHeight-50;y+=48){
+            if(!pins.some(p=>y>=p.el.offsetTop-38&&y<p.el.offsetTop+p.el.offsetHeight+6))break;
+        }
+        if(y>=wall.clientHeight-50){
+            y=105;
+            while(y<wall.clientHeight-50&&pins.some(p=>Math.abs(p.el.offsetTop-y)<40))y+=48;
+        }
+        const p=makePin(.5,Math.min(.92,y/wall.clientHeight));
+        persist();toggle(p);p.pin.focus({preventScroll:true});
+    }
+    function resetAccount(){
+        dismiss();cancelDrag();clearTimeout(timer);
+        pins.forEach(p=>p.el.remove());pins=[];cache=null;owner=null;wall.hidden=true;
+    }
+    function layout(){
+        dismiss();cancelDrag();
+        const wasHidden=wall.hidden,width=Math.floor(home.getBoundingClientRect().left)-6;
+        wall.hidden=!owner||!desktop.matches||width<120||innerHeight<300;
+        if(wall.hidden)return;
+        wall.classList.toggle('compact',width<156);
+        wall.style.width=width+'px';
+        pins.forEach(p=>wasHidden&&p.chart==='cooking'?paint(p):locate(p));
+        requestStock();
+    }
+    function ready(){
+        resetAccount();
+        owner=storageKey();
+        layout();
+        let data;
+        try{data=JSON.parse(localStorage.getItem(owner));}catch{}
+        if(!Array.isArray(data))return;
+        for(const p of data){
+            if(!Number.isFinite(p?.x)||!Number.isFinite(p?.y))continue;
+            makePin(clamp(p.x,0,1),clamp(p.y,0,1),charts.has(p.chart)?p.chart:'');
+        }
+        requestStock();
+    }
+    function hitBox(e){
+        const r=box.getBoundingClientRect();
+        return e.clientX>=r.left-5&&e.clientX<=r.right+5&&e.clientY>=r.top-5&&e.clientY<=r.bottom+5;
+    }
+    function finishDrag(){
+        wall.classList.remove('moving');box.classList.remove('collect');
+        drag=null;
+    }
+    function cancelDrag(){
+        if(!drag)return;
+        if(drag.moved){
+            drag.p.el.style.zIndex='';
+            if(drag.newPin)putBack(drag.p);
+            else{Object.assign(drag.p,drag.original);locate(drag.p);}
+        }
+        finishDrag();
+    }
+    let ignoreClick=false;
+    wall.addEventListener('pointerdown',e=>{
+        const button=e.target.closest('.fw-pin,.fw-box');
+        if(!button||drag||e.button!==0||!e.isPrimary)return;
+        ignoreClick=false;
+        const p=pins.find(p=>p.pin===button);
+        const r=button.getBoundingClientRect();
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:r.left+16-e.clientX,dy:r.top-e.clientY,
+            p,newPin:button===box,original:p&&{x:p.x,y:p.y}};
+        button.setPointerCapture(e.pointerId);
+    });
+    wall.addEventListener('pointermove',e=>{
+        if(!drag||e.pointerId!==drag.id)return;
+        if(!drag.moved){
+            if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
+            dismiss();drag.moved=true;
+            wall.classList.add('moving');
+            if(drag.newPin)drag.p=makePin(.5,.15);
+            drag.p.el.style.zIndex='2';
+        }
+        const p=drag.p;
+        p.x=clamp((e.clientX+drag.dx)/wall.clientWidth,0,1);
+        p.y=clamp((e.clientY+drag.dy)/wall.clientHeight,0,1);
+        locate(p);
+        box.classList.toggle('collect',hitBox(e));
+    });
+    wall.addEventListener('pointerup',e=>{
+        if(!drag||drag.id!==e.pointerId)return;
+        const {p,newPin,moved}=drag;
+        finishDrag();
+        if(!moved)return;
+        p.el.style.zIndex='';
+        ignoreClick=true;
+        if(hitBox(e))putBack(p);
+        else{
+            persist();
+            if(newPin)toggle(p);
+        }
+    });
+    wall.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)cancelDrag();});
+    wall.addEventListener('click',e=>{
+        if(ignoreClick&&e.detail){ignoreClick=false;return;}
+        if(e.target.closest('.fw-box'))take();
+        const p=pins.find(p=>p.pin.contains(e.target));
+        if(p)toggle(p);
+        if(e.target.closest('[data-prep]')){dismiss();openMealPrepPlannerModal();}
+        const cook=e.target.closest('[data-cook]');
+        if(cook)cookingAction(cook);
+    });
+    wall.addEventListener('change',e=>{
+        if(e.target.matches('[data-cuisine]'))cookingAction(e.target);
+    });
+    wall.addEventListener('keydown',e=>{
+        const p=pins.find(p=>p.pin===e.target);
+        const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+        if(!p||!delta)return;
+        e.preventDefault();dismiss();
+        const r=p.pin.getBoundingClientRect();
+        p.x=clamp((r.left+16+delta[0]*12)/wall.clientWidth,0,1);
+        p.y=clamp((r.top+delta[1]*12)/wall.clientHeight,0,1);
+        locate(p);persist();
+    });
+    document.addEventListener('pointerdown',e=>{
+        if(active&&!menu.contains(e.target)&&!active.pin.contains(e.target))dismiss();
+    },true);
+    document.addEventListener('keydown',e=>{
+        if(e.key==='Escape'&&(active||drag)){
+            active?.pin.focus({preventScroll:true});dismiss();cancelDrag();
+        }
+    });
+    new ResizeObserver(()=>{
+        if(!wall.hidden&&Math.floor(home.getBoundingClientRect().left)-6!==wall.clientWidth)layout();
+        else if(owner&&wall.hidden&&desktop.matches)layout();
+    }).observe(home);
+    window.addEventListener('resize',layout);
+    desktop.addEventListener('change',layout);
+    function cookingWeeks(){
+        return new Set(pins.filter(p=>p.chart==='cooking').map(p=>p.loadedWeek));
+    }
+    return {resetAccount,ready,invalidate,publish,refreshCooking,cookingWeeks};
 })();
 </script>
 </body>
