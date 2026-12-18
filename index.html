@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.9</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.10</title>
     <script>
         // 仅本次导航绕过旧页面缓存，不把刷新参数留在分享链接中。
         function refreshSite() {
@@ -206,7 +206,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
                         <div class="inline-flex items-center gap-2 whitespace-nowrap">
-                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.9</span>
+                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.10</span>
                             <button type="button" id="site-refresh" onclick="refreshSite()" title="重新加载最新版本"
                                 class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-400/20 active:bg-cyan-400/30 focus-visible:outline-cyan-300">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -12819,7 +12819,7 @@ function openSingleDailyCheckInModal(options = {}) {
                 <button type="button" onclick="syncToSystemRecommendation(event)" class="w-full mb-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white border border-indigo-700 px-3 py-2 rounded-xl font-black text-xs transition shadow-md flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-robot"></i> 系统打分：采用当前算法推荐
                 </button>
-                <select id="checkin-result" onchange="window.userManuallyOverrodeResult = true; syncQuickDailyCheckInResultFromSelect(); toggleCheckInFoodTrack();" class="w-full bg-slate-900 border border-slate-950 rounded-xl px-3 py-2 text-xs font-black text-white focus:outline-none">
+                <select id="checkin-result" onchange="window.userManuallyOverrodeResult = true; updateRecommendationButton(window.currentSystemRecommendValue); syncQuickDailyCheckInResultFromSelect(); toggleCheckInFoodTrack();" class="w-full bg-slate-900 border border-slate-950 rounded-xl px-3 py-2 text-xs font-black text-white focus:outline-none">
                     <option value="none">没货</option><option value="tied">和解</option>
                     <option value="grad">毕业</option><option value="worker">打工 · 单独归档，不计出货</option>
                 </select>
@@ -12898,6 +12898,7 @@ function selectQuickDailyCheckInResult(result, event) {
     }
     const nextResult = QUICK_DAILY_RESULT_META[result] ? result : 'none';
     window.quickDailyCheckInResult = nextResult;
+    updateRecommendationButton(window.currentSystemRecommendValue);
     const resultSelect = document.getElementById('checkin-result');
     if (resultSelect) {
         resultSelect.value = nextResult;
@@ -22856,7 +22857,8 @@ function openGraduationBackfillModal(prefill = null) {
     }
 
     window.userManuallyOverrodeResult = true;
-    window.currentSystemRecommendValue = 'grad';
+    window.currentSystemRecommendValue = null;
+    updateRecommendationButton();
 
     const resultEl = document.getElementById('checkin-result');
     if (resultEl) resultEl.value = boxTier(prefill?.result) || 'grad';
@@ -22922,6 +22924,7 @@ function openFuturePotentialBackfillModal() {
     const modal = document.getElementById('daily-checkin-modal');
     if (!modal) return;
     modal.dataset.futurePotentialBackfill = '1';
+    updateCheckInResultOptionsForName();
 
     const title = modal.querySelector('h3');
     if (title) title.innerHTML = `<i class="fa-solid fa-seedling text-fuchsia-500"></i> 补录未来可期宝可梦`;
@@ -23177,6 +23180,9 @@ function openEditGraduationDexModal(id, mode = 'current') {
 
     modal.dataset.editGraduationDexId = String(id);
     modal.dataset.editGraduationDexMode = mode;
+    if(item.isFuturePotential)modal.dataset.legacyFuture='1';
+    if(item.isWorker&&mode==='current')modal.dataset.lockWorker='1';
+    updateCheckInResultOptionsForName();
     hideQuickDailyCheckInResultActions();
 
     const title = modal.querySelector('h3');
@@ -23257,7 +23263,7 @@ function openEditGraduationDexModal(id, mode = 'current') {
     if (trackEl && state.track) trackEl.value = state.track;
     toggleCheckInFoodTrack();
     if (mode === 'current') applyCurrentStateEditRestrictions(item);
-    if(resultEl && (item.isFuturePotential||mode==='current'&&item.isWorker)) resultEl.disabled=true;
+    if(resultEl && mode==='current'&&item.isWorker)resultEl.disabled=true;
 
     const submitBtn = modal.querySelector('[data-submit-daily-checkin="1"]') || modal.querySelector('button[onclick="submitDailyCheckIn(event)"]') || modal.querySelector('button[onclick="submitDailyCheckIn()"]');
     if (submitBtn) {
@@ -23354,7 +23360,7 @@ function planCaptureChange(item,prev,next,selected=null){
     const name=getGraduationAuditSpeciesKey(prev.name);
     const row=FishPanels.makeIndex().get(name);
     const p=row?.box,slot=selected||row?.slots.find(s=>s.doc&&String(s.doc.id)===String(item.id));
-    const knownWorker=item.isWorker&&item.sourceId!=null&&row?.logs.some(l=>String(l.id)===String(item.sourceId));
+    const knownWorker=isTrainingOnlyGraduationEntry(item)&&item.sourceId!=null&&row?.logs.some(l=>String(l.id)===String(item.sourceId));
     const food=isFoodPokemonName(name);
     const from=food?slot?.track||prev.track||getFoodTrackForNameAndCombo(name,prev.foodCombo):null;
     const to=food?next.track||getFoodTrackForNameAndCombo(name,next.foodCombo)||from:null;
@@ -23393,29 +23399,39 @@ function submitEditGraduationDexEntry(id, mode = 'current') {
 
     let boxChanged=false;
     const prev=getGraduationCapture(item);
-    if(item.isFuturePotential||mode==='current'&&item.isWorker)state.result=prev.result;
-    if(mode==='current'&&!isTrainingOnlyGraduationEntry(item)&&boxTier(prev.result)!==state.result){
-        if(!['tied','grad'].includes(state.result)){alert('请从「捕捉时」切换打工状态。');return;}
+    const wasFuture=!!item.isFuturePotential;
+    const keepFuture=wasFuture&&document.getElementById('checkin-result')?.value==='none';
+    if(wasFuture&&!keepFuture&&!state.isWorker&&!isGraduationResult(state.result)){
+        alert('请选择保留未来可期，或转为和解、毕业、打工。');return;
+    }
+    function saveCategory(){
+        item.isFuturePotential=keepFuture;
+        item.isWorker=!!state.isWorker;
+        if(!keepFuture&&item.source==='future')item.source=item.isWorker?'worker':'manual';
+        if(!item.isWorker&&item.source==='worker')item.source='manual';
+    }
+    if(mode==='current'&&item.isWorker)state.result=prev.result;
+    if(mode==='current'&&!item.isWorker&&(wasFuture?!keepFuture:boxTier(prev.result)!==state.result)){
+        if(!(wasFuture&&state.isWorker)&&!['tied','grad'].includes(state.result)){alert('请从「捕捉时」切换打工状态。');return;}
         const next={...prev,result:state.result};
         const change=planCaptureChange(item,prev,next);
         if(!change||!confirm(change.message))return;
         boxChanged=change.apply();
+        saveCategory();
         item.capture=cloneGraduationPanelState(next);
         item.captureUpdatedAt=new Date().toISOString();
         syncArchiveTier(item,prev.result,next.result);
     }
     if(mode==='capture'){
-        if(item.isFuturePotential)state.isWorker=false;
-        if(!item.isFuturePotential&&!state.isWorker&&!isGraduationResult(state.result)){
+        if(keepFuture)state.result='none';
+        if(!keepFuture&&!state.isWorker&&!isGraduationResult(state.result)){
             alert('请选择和解、毕业或打工。');return;
         }
         if(state.result==='grad'&&boxTier(prev.result)==='grad')state.result=prev.result;
         const change=planCaptureChange(item,prev,state);
         if(!change||!confirm(change.message))return;
         boxChanged=change.apply();
-        const wasWorker=isWorkerGraduationEntry(item);
-        item.isWorker=!!state.isWorker;
-        if(wasWorker&&!item.isWorker&&item.source==='worker')item.source='manual';
+        saveCategory();
         item.capture = cloneGraduationPanelState(state);
         syncArchiveTier(item,prev.result,state.result);
         window.FishPanels?.promote(item);
@@ -25739,9 +25755,11 @@ function updateCheckInResultOptionsForName(){
     if(!select)return;
     const modal=document.getElementById('daily-checkin-modal');
     const editing=(modal?.dataset.editGraduationDexId||modal?.dataset.mode==='graduationBackfill')&&!modal?.dataset.futurePotentialBackfill;
-    const modes=modal?.dataset.editGraduationDexMode==='current'&&!select.disabled?['tied','grad']:editing?['tied','grad','worker']:['none','tied','grad','worker'];
+    const future=modal?.dataset.legacyFuture||modal?.dataset.futurePotentialBackfill;
+    const modes=future?['none','tied','grad','worker']:modal?.dataset.lockWorker?['worker']:
+        modal?.dataset.editGraduationDexMode==='current'?['tied','grad']:editing?['tied','grad','worker']:['none','tied','grad','worker'];
     const old=boxTier(select.value);
-    const labels={none:'没货',tied:'和解',grad:'毕业',worker:'打工 · 单独归档，不计出货'};
+    const labels={none:future?'未来可期 · 暂不计出货':'没货',tied:'和解',grad:'毕业',worker:'打工 · 单独归档，不计出货'};
     select.replaceChildren(...modes.map(k=>new Option(labels[k],k)));
     select.value=modes.includes(old)?old:modes[0];
 }
@@ -25767,6 +25785,8 @@ function triggerLivePanelAudit() {
 
     updateCheckInResultOptionsForName(standardName);
 
+    window.currentSystemRecommendValue=null;
+    updateRecommendationButton();
     if (!dict) {
         auditBox.innerHTML = `<p class="text-center py-2 text-[11px] text-slate-400 font-medium">请输入品类激活实时算盘...</p>`; return;
     }
@@ -26110,12 +26130,29 @@ function runPanelAuditMath(type, name, subskillsObj, natureKey, comboStr) {
     };
 }
 
+function updateRecommendationButton(value=null,empty='待完整面板'){
+    const modal=document.getElementById('daily-checkin-modal');
+    const btn=modal?.querySelector('[onclick^="syncToSystemRecommendation"]');
+    const sel=modal?.querySelector('#checkin-result');
+    if(!btn||!sel)return;
+    const locked=sel.disabled||modal.dataset.lockWorker||modal.dataset.workerBackfill||modal.dataset.futurePotentialBackfill;
+    const allowed=value&&Array.from(sel.options).some(o=>o.value===value);
+    btn.disabled=!!locked||!allowed;
+    btn.style.display=locked?'none':'';
+    btn.style.opacity=allowed?'1':'0.65';
+    btn.textContent=!value?empty:!allowed?'建议没货 · 出货库请手选分类':
+        value==='none'&&modal.dataset.legacyFuture?'建议没货 · 保留未来可期':'采用建议 · '+getGraduationResultName(value);
+}
 function syncToSystemRecommendation(e) {
-    if(e) e.preventDefault(); window.userManuallyOverrodeResult = false;
-    const resSelect = document.getElementById('checkin-result');
-    if (resSelect && window.currentSystemRecommendValue) {
-        resSelect.value = window.currentSystemRecommendValue; toggleCheckInFoodTrack(); syncQuickDailyCheckInResultFromSelect(); showToast("已成功同步回系统客观推荐值！");
-    }
+    e?.preventDefault();
+    const sel=document.getElementById('checkin-result');
+    const value=window.currentSystemRecommendValue;
+    if(!sel||sel.disabled||!value||!Array.from(sel.options).some(o=>o.value===value))return;
+    sel.value=value;
+    sel.dispatchEvent(new Event('change',{bubbles:true}));
+    const btn=e?.currentTarget;
+    if(btn)btn.textContent='✓ 已采用 · '+sel.selectedOptions[0].textContent+'（待保存）';
+    showToast('已填入推荐分类，请保存确认');
 }
 
     
@@ -36875,12 +36912,7 @@ window.FishPanels = (()=>{
     if(sel&&!window.userManuallyOverrodeResult&&!editing&&!sel.disabled){
         sel.value=canRecommend?result:'none';toggleCheckInFoodTrack();syncQuickDailyCheckInResultFromSelect();
     }
-    const recommend=modal?.querySelector('[onclick^="syncToSystemRecommendation"]');
-    if(recommend){
-        recommend.disabled=!canRecommend||sel?.disabled||!!modal.dataset.editGraduationDexId||modal.dataset.mode==='graduationBackfill'&&result==='none';
-        recommend.hidden=!!modal.dataset.editGraduationDexId||!!sel?.disabled;
-        recommend.textContent=canRecommend?'采用建议 · '+getGraduationResultName(result):r?.error?'暂无建议':'待完整面板';
-    }
+        updateRecommendationButton(window.currentSystemRecommendValue,r?.error?'暂无建议':'待完整面板');
     const rows=v?r.rows:evaluationLevels(m).map(lv=>{
         const visible=all.slice(0,lv===70?4:3);
         const mask=skills.reduce((b,k,i)=>visible.includes(k)?b|1<<i:b,0);
