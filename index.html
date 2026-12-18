@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.13</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.15</title>
     <script>
         // 仅本次导航绕过旧页面缓存，不把刷新参数留在分享链接中。
         function refreshSite() {
@@ -206,7 +206,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
                         <div class="inline-flex items-center gap-2 whitespace-nowrap">
-                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.13</span>
+                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.15</span>
                             <button type="button" id="site-refresh" onclick="refreshSite()" title="重新加载最新版本"
                                 class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-400/20 active:bg-cyan-400/30 focus-visible:outline-cyan-300">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -279,14 +279,14 @@
             <div>
                 <div id="pa-pref-brief">大仓评分设置</div>
                 <h2 id="pa-pref-title">个人毕业偏好</h2>
-                <p>按你实际会记录的标准选择等级和金帮要求。偏好与记录不符，评分可能失真。</p>
+                <p>分别设置有金帮、无金帮时能接受的最高毕业等级。偏好与记录不符，评分可能失真。</p>
             </div>
             <button type="button" id="pa-pref-open" onclick="FishPanels.preferences()">设置个人偏好</button>
         </section>
         <dialog id="pa-notice" aria-labelledby="pa-notice-title" aria-describedby="pa-notice-body">
             <div>大仓评分更新</div>
             <h2 id="pa-notice-title">先核对你的毕业标准</h2>
-            <p id="pa-notice-body">现在可以分别设置有金帮、无金帮时接受的等级。若你只记录部分毕业个体，系统却把其他面板也算进理论期望，评分就可能失真。</p>
+            <p id="pa-notice-body">请分别设置有金帮、无金帮时能接受的最高毕业等级。若你只记录部分毕业个体，系统却把其他面板也算进理论期望，评分就可能失真。</p>
             <p>请按自己的记录习惯调整。修改偏好不会改动原档案，之后也可以从首页顶部进入。</p>
             <form method="dialog"><button value="later">稍后再说</button><button value="settings">核对个人偏好</button></form>
         </dialog>
@@ -36257,12 +36257,12 @@ function openSleepSplitPlannerModal() {
 .pa-pref-title,.pa-pref-foot{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
 .pa-pref-title{font-size:15px;margin-bottom:10px}
 .pa-pref-title small{font-size:11px;color:#5c7089}
-.pa-pref-options{display:grid;grid-template-columns:62px 1fr 1fr;align-items:center;gap:7px;margin-top:7px}
-.pa-pref-options b{font-size:13px;color:#40586b}
-.pa-pref-title + .pa-pref-options b{color:#966010}
-.pa-pref-options label{display:flex;justify-content:center;align-items:center;gap:6px;min-height:42px;color:#485b73;background:#f4f7fa;border:1px solid transparent;border-radius:10px;cursor:pointer;font-size:14px}
-.pa-pref-options label:has(input:checked){background:#e0f7f0;border-color:#75c7b4;color:#06655b}
-.pa-pref-options input{accent-color:#007669;margin:0;width:16px;height:16px}
+.pa-pref-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pa-pref-options label{display:grid;min-width:0;gap:5px;font-size:13px}
+.pa-pref-options label:first-child{color:#966010}
+.pa .pa-pref-options select{box-sizing:border-box;min-height:42px;padding:8px;cursor:pointer;background:#eefaf6;color:#06655b;border-color:#ace1d4;font-weight:700}
+.pa .pa-pref-options select:has(option[value="0"]:checked){color:#52667b;background:#f4f7fa;border-color:#dbe5ef}
+.pa .pa-choice-error{color:#ac3616;margin-top:8px;font-weight:700}
 .pa-pref-foot{position:sticky;bottom:0;background:#f5f8fc;padding:12px 0 6px;border-top:1px solid #dbe5ef}
 .pa-pref-foot button{flex:1;min-height:44px}
 .pa-pref[data-rule]:focus-within{border-color:#0ca891}
@@ -36292,7 +36292,9 @@ function openSleepSplitPlannerModal() {
 .pa .iq-picked{color:#06675d;font-weight:800}
 #pa-iq-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 14px}
 #pa-iq-actions button{padding:9px 2px;font-size:12px}
-#pa-iq-submit:disabled{opacity:.56;cursor:default}
+#pa-iq-submit:disabled,#pa-box-save:disabled{opacity:.56;cursor:default}
+#pa-box-fields label{display:grid;min-width:0;gap:4px}
+#pa-box-fields input{box-sizing:border-box}
 @media(max-width:560px){.pa-import-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.pa-import-fields label:last-child{grid-column:1/-1}.pa-import{padding:10px}}
 @media(max-width:620px){.pa-priority{display:grid;gap:12px;padding:16px}.pa-priority button{width:100%}.pa-pref-group{grid-template-columns:1fr}.pa-pref{padding:10px 12px}.pa-pref-title{margin-bottom:6px}#pa-notice button{padding:12px}}
 </style>
@@ -36762,6 +36764,134 @@ window.FishPanels = (()=>{
         const lock=idx?getLuckLockTypeForCatchIndex({...row.box,lockMode:s.log.lockMode||row.box.lockMode},idx):(meta.lock||(row.box?'mix':'none'));
         return {lock,idx,excluded:!!s?.doc?.excludeFromLuck||idx===1&&isLegendaryFirstFixedBadName(row.name)};
     }
+    // 用正式对账逻辑验证新增名额，不写入档案和流水。
+    function previewCounts(row,box){
+        const next={name:row.name,logs:row.logs,docs:row.docs,box,slots:[],extra:[],warnings:[]};
+        reconcile(next);
+        return next;
+    }
+    function suggestCounts(row,base){
+        const box=structuredClone(base);
+        for(const tier of ['grad','tied']){
+            const extra=row.extra.filter(d=>boxTier(d.capture.result)===tier);
+            if(!extra.length||row.slots.some(s=>!s.doc&&boxTier(s.result)===tier))continue;
+            const trial=structuredClone(box);
+            if(isFoodPokemonName(row.name)){
+                // 旧档按数量抵扣时可能先占用了其他组合的名额，不能只看剩下的那只。
+                const tracks=row.docs.filter(d=>boxTier(d.capture.result)===tier).map(({capture:c})=>
+                    normalizeFoodTrack(c.track)||getFoodTrackForNameAndCombo(row.name,c.foodCombo));
+                const gaps=FOOD_TRACK_KEYS.map(t=>tracks.filter(v=>v===t).length-
+                    (tier==='grad'?boxGraduated(box,t):Number(box['tiedCount_'+t]||0)));
+                if(gaps.some(n=>n<0)||gaps.reduce((a,b)=>a+b,0)!==extra.length)continue;
+                gaps.forEach((n,i)=>{if(n)applyResultToBoxRecord(trial,tier,FOOD_TRACK_KEYS[i],n);});
+            }else applyResultToBoxRecord(trial,tier,null,extra.length);
+            const check=previewCounts(row,trial);
+            // 重复来源、关联冲突不能用新的自动模糊名额掩盖。
+            if(check.extra.some(d=>boxTier(d.capture.result)===tier)||check.missing>row.missing)continue;
+            Object.assign(box,trial);
+        }
+        const known=previewCounts(row,box).slots.filter(s=>s.doc?.capture.isShiny).length;
+        box.shinyUsefulCount=Math.max(known,Number(box.shinyUsefulCount)||0);
+        box.shinyCount=Math.max(box.shinyUsefulCount,Number(box.shinyCount)||0);
+        ensureBoxCountCoversOutputs(box);
+        box.count=Math.max(box.shinyCount,box.count);
+        return box;
+    }
+    function adjustCounts(row){
+        if(changed(row))return;
+        const original=structuredClone(row.box||createEmptyBoxRecord(row.name,0,getRecommendedLockModeForName(row.name)));
+        const snapshot=JSON.stringify([row.box,row.docs,row.logs]);
+        const stored=localStorage.getItem(getLocalStorageKey());
+        const suggested=suggestCounts(row,original);
+        const food=isFoodPokemonName(row.name),tracks=food?FOOD_TRACK_KEYS:[''];
+        const total=(p,k,t='')=>k==='grad'?boxGraduated(p,t):Number(p['tiedCount'+(t?'_'+t:'')]||0);
+        const field=(id,label,value)=>`<label>${esc(label)}<input id="pa-box-${id}" type="number" inputmode="numeric" step="1" min="0" required value="${value}"></label>`;
+        const input=id=>get('box-'+id);
+        const baseFields=[['count','累计捕捉'],['shinyCount','闪光总数'],['shinyUsefulCount','闪光出货']];
+        const groups=[['grad','毕业'],['tied','和解']];
+        function populate(p){
+            for(const [k] of baseFields)input(k).value=p[k]||0;
+            for(const t of tracks)for(const [k] of groups)input(k+t).value=total(p,k,t);
+            preview();
+        }
+        function read(){
+            const p=structuredClone(original);
+            const value=id=>{
+                const x=input(id).valueAsNumber;
+                if(!Number.isSafeInteger(x)||x<0)throw Error('每一项都要填写非负整数，没有请填 0。');
+                return x;
+            };
+            for(const [k] of baseFields)p[k]=value(k);
+            for(const t of tracks){
+                const counts={tied:value('tied'+t),...splitLegacyGraduates(original,value('grad'+t),t)};
+                for(const [k,n] of Object.entries(counts))p[k+'Count'+(t?'_'+t:'')]=n;
+            }
+            if(food)recalcFoodTrackTotals(p);
+            const outputs=getBoxUsefulTotal(p);
+            if(outputs>p.count)throw Error(`毕业与和解共 ${outputs} 只，超过累计捕捉 ${p.count} 只。请核对捕捉总数。`);
+            if(outputs>Math.max(10000,getBoxUsefulTotal(original)))throw Error('出货数量过大，请核对。');
+            if(p.shinyCount>p.count||p.shinyUsefulCount>p.shinyCount||p.shinyUsefulCount>outputs)
+                throw Error('闪光总数不能超过捕捉数，闪光出货不能超过闪光总数或出货数。');
+            return p;
+        }
+        function changes(p){
+            const lines=[];
+            function add(label,old,n){if(old!==n)lines.push(`${label} ${old} → ${n}`);}
+            for(const t of tracks)for(const [k,label] of groups)add((t?getFoodTrackShortName(t)+' ':'')+label,total(original,k,t),total(p,k,t));
+            for(const [k,label] of baseFields)add(label,Number(original[k])||0,p[k]);
+            return lines.join('；');
+        }
+        function preview(){
+            const message=get('box-preview'),saveBtn=get('box-save');
+            saveBtn.disabled=true;
+            let p;
+            try{p=read();}
+            catch(e){message.className='pa-warn';message.textContent=e.message;return;}
+            const delta=changes(p),next=previewCounts(row,p);
+            message.className=next.extra.length||next.warnings.length?'pa-warn':'pa-note';
+            message.textContent=(delta||'数量未变')+`。核对后：已对应 ${next.recorded} 只，自动模糊 ${next.missing} 只，未关联 ${next.extra.length} 只。`+
+                (next.extra.length?'未关联档案会保留，不重复计分。':'')+[...new Set(next.warnings)].join('；');
+            saveBtn.disabled=!delta;
+            return delta?p:null;
+        }
+        function save(){
+            const p=preview();
+            if(!p||!confirm(`确认调整${row.name}的大仓数量？\n${get('box-preview').textContent}\n不修改个体档案和捕捉流水。`))return;
+            if(changed(row))return;
+            const now=makeIndex().get(row.name);
+            if(!now||JSON.stringify([now.box,now.docs,now.logs])!==snapshot||stored!==localStorage.getItem(getLocalStorageKey())){
+                alert('记录已更新，请重新打开核对，尚未保存。');return;
+            }
+            const old=playerBox;
+            playerBox=structuredClone(old);
+            if(now.box)playerBox[old.indexOf(now.box)]=p;
+            else playerBox.push(p);
+            try{saveBoxToLocal(false);}
+            catch(e){playerBox=old;alert('无法保存大仓：'+e.message);return;}
+            scheduleSaveBoxToCloud();
+            clearLuckInfoScoreCache();
+            updateBoxUI(false);
+            renderGraduationDexList();
+            details(index.get(row.name));
+            showToast('已调整大仓数量并重新核对');
+        }
+        const diff=changes(suggested);
+        screen('调整大仓数量',row.name+' · 仅修改大仓汇总，不改个体档案和捕捉流水。',()=>details(row),()=>`
+            <div class="pa-note">出货库：${groups.map(([k,label])=>label+' '+row.docs.filter(d=>boxTier(d.capture.result)===k).length+' 只').join(' · ')}。不含打工和自动模糊。
+                ${diff?`<p>建议补齐：${esc(diff)}。${suggested.count>original.count?'捕捉数不足，按最低数量补齐，请核实实际捕捉数。':''}</p>${btn('按档案补齐缺额',()=>populate(suggested),'pa-primary')}`:''}
+                ${previewCounts(row,suggested).extra.length?'<p>部分档案无法直接补齐，请核对食材组合、重复记录或编号关联。</p>':''}
+            </div>
+            <div class="pa-tools"><b>大仓数量</b>${btn('恢复原数',()=>populate(original))}</div>
+            <div class="pa-form" id="pa-box-fields">
+                ${tracks.map(t=>groups.map(([k,label])=>field(k+t,(t?getFoodTrackShortName(t)+' · ':'')+label,total(original,k,t))).join('')).join('')}
+                ${baseFields.map(([k,label])=>field(k,label,Number(original[k])||0)).join('')}
+            </div>
+            <div id="pa-box-preview" aria-live="polite"></div>
+            <button type="button" id="pa-box-save" class="pa-btn pa-primary pa-save">保存大仓并重新核对</button>`);
+        get('box-fields').oninput=preview;
+        get('box-save').onclick=save;
+        preview();
+    }
     function details(row){
         screen(row.name,`累计捕捉 ${row.box?.count||0} 只　/　${badge(row)}`,overview,()=>{
             let sum=0,n=0;
@@ -36779,8 +36909,14 @@ window.FishPanels = (()=>{
             }).join('');
             const pref=policy(model(row.name));
             return `<div class="pa-tools"><b>${prefs.species[row.name]?"物种设置":"跟随"+(typeLabels[ruleType(model(row.name))]||"类型")} · ${ruleText(pref)}</b>${btn("设置此物种",()=>preferences(row.name))}</div><div class="pa-lead"><div>个体稀有分合计<strong>${n?sum.toFixed(2):'—'}</strong></div><p>共 ${n} 只计入大仓。按归档和个人偏好核算，闪光加成在总评单独计算。${btn('独立试算',()=>calculator(row.name))}</p></div>
+                <div class="pa-row ${row.extra.length?'pa-alert':''}">
+                    <div class="pa-main">
+                        <strong>大仓 · 毕业 ${row.box?boxGraduated(row.box):0}　和解 ${row.box?.tiedCount||0}</strong>
+                        <p>出货库 · 毕业 ${row.docs.filter(d=>boxTier(d.capture.result)==='grad').length}　和解 ${row.docs.filter(d=>boxTier(d.capture.result)==='tied').length}</p>
+                    </div>${btn('调整大仓数量',()=>adjustCounts(row),'pa-primary')}
+                </div>
                 ${[...new Set(row.warnings)].map(x=>`<p class="pa-warn">${esc(x)}</p>`).join('')}
-                <div class="pa-list">${list||'<p>暂无出货，可通过大仓或捕捉记录增加数量。</p>'}</div>
+                <div class="pa-list">${list}</div>
                 ${row.extra.length?`<h3>未关联的档案 · 不重复计分</h3>${row.extra.map(d=>`<div class="pa-row"><div class="pa-main">${esc(d.nickname||d.capture.name)} · ${getGraduationResultName(d.capture.result)}<p>${esc(d.capture.date)} · ${esc(d.id)}</p></div>
                 ${d.appraisal?.link?btn('解除关联',()=>unlink(row,d)):''}${btn('查看',()=>edit(row,{doc:d,result:d.capture.result,extra:true}))}</div>`).join('')}`:''}
                 <p class="pa-note">自动模糊只填补差额，不会写入历史。序号未知时默认按大仓锁金分布估算，可逐只调整。${row.slots.some(s=>s.pooled)?'按数量抵扣不代表已绑定具体流水，可点「关联已有」确认。':''}</p>${rules()}`;
@@ -36864,7 +37000,7 @@ window.FishPanels = (()=>{
         const gold={0:'没有或未确认',1:'已解锁金帮'};
         const combos=['AAA','AAB','AAC','ABA','ABB','ABC'].filter(combo=>[1,30,60].every((slot,i)=>getPokemonIngredientOptionByCode(row.name,slot,combo[i])));
         const fields=skillList.map(x=>[x.key,x.name]);
-        screen(`${row.name} · ${s.trial?'试算':s.doc?'编辑档案':'补充档案'}`,s.trial?'仅预览，不保存。':`原档位：${getGraduationResultName(s.result)} · 修改归档会同步大仓，不增加捕捉数。`,back,()=>`
+        screen(`${row.name} · ${s.trial?'试算':s.doc?'编辑档案':'补充档案'}`,s.trial?'仅预览，不保存。':s.extra?'此档案尚未关联，修改档案不会增加大仓数量。可返回核对页调整大仓数量。':`原档位：${getGraduationResultName(s.result)} · 修改归档会同步大仓，不增加捕捉数。`,back,()=>`
             <div class="pa-form">
             ${s.trial?'':select('tier','我的归档',[['tied','和解'],['grad','毕业']],boxTier(s.result))}
             ${select('mode','档案类型',[['rough','模糊 · 只记得档位'],['exact','精确 · 录入面板']],meta.mode)}
@@ -37047,7 +37183,8 @@ window.FishPanels = (()=>{
     const typeLabels={berry:'树果型',food:'食材型',skill:'技能型',special_skill:'特殊技能型'};
     // 偏好跟随大仓的物种分类，不以面板评价使用的能量/功能模型区分。
     const ruleType=m=>isSpecialSkillPokemonName(m.name)?'special_skill':m.role==='energy'?'skill':m.role;
-    // plain / gold 记录每个等级是否接收该等级未解锁 / 已解锁帮手奖励的个体。
+    // 两个分支分别取上限，展开为有效档位，兼容旧存储及联合概率计算。
+    const levelsThrough=(type,limit)=>gradeLevels(type).filter(lv=>lv<=limit);
     function baseRule(type){
         if(type==='food')return {plain:[60],gold:[60]};
         if(type==='skill')return {plain:[50],gold:[50]};
@@ -37061,7 +37198,8 @@ window.FishPanels = (()=>{
         const valid=gradeLevels(type);
         function clean(list){
             const requested=Array.isArray(list)?list.map(n=>[50,60].includes(+n)?valid[0]:+n):[];
-            return valid.filter(n=>requested.includes(n));
+            const limit=valid.filter(n=>requested.includes(n)).at(-1)||0;
+            return levelsThrough(type,limit);
         }
         const legacy=Array.isArray(raw.levels);
         const rule=legacy?{plain:raw.hb?[]:clean(raw.levels),gold:clean(raw.levels)}:
@@ -37098,7 +37236,7 @@ window.FishPanels = (()=>{
         return prefs.species[m.name]||prefs.types[ruleType(m)]||baseRule(ruleType(m));
     }
     const restricted=(m,r)=>evaluationLevels(m).some(lv=>!accepts(r,lv,true)||!accepts(r,lv,false));
-    const formatGrades=arr=>arr.length?'Lv.'+arr.join(' / '):'不收';
+    const formatGrades=arr=>arr.length?arr.at(-1)+' 级以内':'不接受';
     const ruleText=r=>r.plain.join()===r.gold.join()?formatGrades(r.gold)+' · 不限金帮':
         '有金帮 '+formatGrades(r.gold)+' · 无金帮 '+formatGrades(r.plain);
     function roughPreference(c,meta,rule){
@@ -37140,6 +37278,12 @@ window.FishPanels = (()=>{
         }
         function save(){
             if(user!==currentCloudUser?.id){close();return;}
+            const invalid=root.querySelector('.pa-choice-error:not([hidden])');
+            if(invalid){
+                invalid.closest('[data-rule]').querySelector('select').focus();
+                invalid.scrollIntoView({block:'center'});
+                return;
+            }
             try{localStorage.setItem(prefKey(),JSON.stringify(draft));}
             catch{alert('无法保存毕业偏好，请检查浏览器存储权限。');return;}
             clearLuckInfoScoreCache();
@@ -37152,21 +37296,22 @@ window.FishPanels = (()=>{
             function card(k,custom){
                 const type=custom?ruleType(model(k)):k;
                 const rule=custom?draft.species[k]:draft.types[k];
-                const i=cards.push(rule)-1;
-                const choices=(branch,title)=>`<div class="pa-pref-options" role="group" aria-label="${esc(custom?k:typeLabels[k])} · ${title}">
-                    <b>${title}</b>${gradeLevels(type).map(lv=>`<label>
-                        <input type="checkbox" data-branch="${branch}" value="${lv}" ${rule[branch].includes(lv)?'checked':''}>${lv}级</label>`).join('')}</div>`;
+                const i=cards.push({type,rule})-1;
+                const choices=(branch,title)=>`<label>${title}
+                    <select data-branch="${branch}" aria-label="${esc(custom?k:typeLabels[k])} · ${title}">
+                    ${[0,...gradeLevels(type)].map(lv=>option(lv,lv?lv+' 级以内':'不接受',rule[branch].at(-1)||0)).join('')}
+                    </select></label>`;
                 return `<div class="pa-pref" data-rule="${i}">
                     <div class="pa-pref-title"><strong>${esc(custom?k:typeLabels[k])}</strong>
-                    ${custom?btn('跟随类型',()=>{delete draft.species[k];draw();}):'<small>可多选</small>'}</div>
-                    ${choices('gold','有金帮')}${choices('plain','无金帮')}
-                    <p role="status" class="pa-choice-error" hidden>请先勾选另一项，每类至少保留一个选择。</p></div>`;
+                    ${custom?btn('跟随类型',()=>{delete draft.species[k];draw();}):'<small>毕业等级上限</small>'}</div>
+                    <div class="pa-pref-options">${choices('gold','有金帮')}${choices('plain','无金帮')}</div>
+                    <p role="status" class="pa-choice-error" ${acceptedLevels(rule).length?'hidden':''}>有金帮和无金帮至少有一项需要选择等级上限。</p></div>`;
             }
             screen('个人毕业偏好','调整大仓评分和理论期望，不改变归档、客观面板评价或捕捉总数。',back,()=>`
                 <div class="pa-pref-intro">
-                    <strong>按你实际会记成毕业的情况勾选</strong>
-                    <p>金帮＝副技能「帮手奖励」。在对应等级已解锁就看「有金帮」，否则看「无金帮」。勾选代表接受，整行留空代表不收这一类；每张卡至少选一项。</p>
-                    <p>例如有金帮接受 50、70 级，没金帮只接受 50 级：上排勾两项，下排只勾 50 级。若只收金帮，下排全部留空。</p>
+                    <strong>选你能接受的最晚毕业等级</strong>
+                    <p>选「70 级以内」也接受更早毕业：食材型包括 60 级，其他类型包括 50 级。只收金帮时，把「无金帮」设为「不接受」。</p>
+                    <p>例如咚咚鼠：有金帮选 70 级以内，无金帮选 50 级以内。金帮指在该等级已经解锁的「帮手奖励」。</p>
                     <details><summary>等级怎么看？设置会影响什么？</summary>
                     <p>食材型看 60／70 级，其他类型看 50／70 级。前一档看前三格，70 级看前四格。第四格才有帮手奖励时，前一档看「无金帮」，70 级看「有金帮」。</p>
                     <p>精确面板优先采用你指定且符合条件的等级，否则在允许的等级中重新评价。多个等级达标仍只计一只。模糊档案等级未知时取符合条件的最高级，没确认金帮时按无金帮处理。</p>
@@ -37175,7 +37320,7 @@ window.FishPanels = (()=>{
                 <h3>按类型设置</h3>
                 <div class="pa-pref-group">${Object.keys(typeLabels).map(t=>card(t,false)).join('')}</div>
                 <h3>单独设置物种</h3>
-                <p class="pa-pref-help">下方搜索并选中捕捉时的物种，可单独设置两行，不影响其他进化形态。点「跟随类型」可取消单独设置。</p>
+                <p class="pa-pref-help">搜索并选择捕捉时的物种，可单独设置两个上限，不影响其他进化形态。点「跟随类型」可取消单独设置。</p>
                 <div class="pa-tools"><input type="search" id="pa-pref-search" placeholder="搜索宝可梦名称" aria-label="搜索宝可梦名称">
                 <select id="pa-pref-pick" aria-label="添加物种" style="flex:1"></select></div>
                 <div class="pa-pref-group">${Object.keys(draft.species).map(n=>card(n,true)).join('')||'<p>暂无单独设置。</p>'}</div>
@@ -37192,16 +37337,11 @@ window.FishPanels = (()=>{
             search.oninput=filterNames;filterNames();
             pick.onchange=()=>add(pick.value);
             root.querySelectorAll('[data-rule]').forEach(block=>{
-                const rule=cards[block.dataset.rule];
+                const {type,rule}=cards[block.dataset.rule];
                 block.onchange=e=>{
                     const input=e.target;
-                    const error=block.querySelector('.pa-choice-error');
-                    if(!block.querySelector('input:checked')){
-                        input.checked=true;error.hidden=false;return;
-                    }
-                    error.hidden=true;
-                    const branch=input.dataset.branch;
-                    rule[branch]=[...block.querySelectorAll('input:checked')].filter(x=>x.dataset.branch===branch).map(x=>+x.value);
+                    rule[input.dataset.branch]=levelsThrough(type,+input.value);
+                    block.querySelector('.pa-choice-error').hidden=acceptedLevels(rule).length>0;
                 };
                 if(focus&&draft.species[focus]===rule)block.scrollIntoView({block:'center'});
             });
