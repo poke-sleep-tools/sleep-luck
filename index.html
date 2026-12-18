@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.1</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.3</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -189,7 +189,7 @@
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
-                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.18.1</span>
+                        <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="用于确认手机是否已经加载最新版">v2026.12.18.3</span>
                     </div>
                     <p class="text-xs text-slate-400">试验工坊：记录血泪史与多宠综合运势推演</p>
                 </div>
@@ -327,7 +327,7 @@
                                         <li>宝可梦名称</li>
                                         <li>总捕捉数</li>
                                         <li>锁金策略</li>
-                                        <li>和解 / 毕业 / 大毕业 / 金帮毕业数量</li>
+                                        <li>和解和毕业数量（旧大毕业、金帮毕业合并到毕业）</li>
                                     </ul>
                                 </div>
                                 <div class="bg-white border border-slate-200 rounded-2xl p-3">
@@ -551,7 +551,7 @@
         <div class="bg-white rounded-3xl border border-slate-200/70 shadow-sm overflow-hidden transition-all duration-300">
             <button onclick="document.getElementById('docs-content').classList.toggle('hidden')" class="w-full px-6 py-4 bg-slate-50 flex items-center justify-between hover:bg-slate-100/70 transition text-left">
                 <span class="text-xs font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                    <i class="fa-solid fa-book-bookmark text-indigo-500"></i> 📖 查看 Box 核心审计标准与极限效率特征值 (点击展开)
+                    <i class="fa-solid fa-book-bookmark text-indigo-500"></i> 📖 原版 Box 核心审计标准与极限效率特征值（新版见「个体评价」）
                 </span>
                 <i class="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
             </button>
@@ -656,7 +656,7 @@
         </div>
 
         <!-- 顶栏八列统计卡片 -->
-        <div class="grid grid-cols-2 md:grid-cols-8 gap-4">
+        <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
             <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm text-center">
                 <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">总收录宝可梦</div>
                 <div class="text-2xl font-black text-slate-800 mt-1" id="total-species">0 种</div>
@@ -673,7 +673,7 @@
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm text-center">
                 <div class="text-[10px] text-amber-600 font-bold uppercase tracking-wider flex items-center justify-center gap-1">
-                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>自用和解数
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>和解数
                 </div>
                 <div class="text-2xl font-black text-amber-600 mt-1 font-mono" id="total-tied">0</div>
             </div>
@@ -682,18 +682,6 @@
                     <span class="w-2 h-2 rounded-full bg-slate-400"></span>毕业总数
                 </div>
                 <div class="text-2xl font-black text-slate-800 mt-1 font-mono" id="total-grad">0</div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm text-center">
-                <div class="text-[10px] text-purple-500 font-bold uppercase tracking-wider flex items-center justify-center gap-1">
-                    <span class="w-2 h-2 rounded-full bg-purple-500"></span>大毕业总数
-                </div>
-                <div class="text-2xl font-black text-purple-600 mt-1 font-mono" id="total-big-grad">0</div>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm text-center col-span-2 md:col-span-1">
-                <div class="text-[10px] text-red-500 font-bold uppercase tracking-wider flex items-center justify-center gap-1">
-                    <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>金帮毕业总数
-                </div>
-                <div class="text-2xl font-black text-red-600 mt-1 font-mono" id="total-gold-grad">0</div>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm text-center col-span-2 md:col-span-1 border-l-4 border-l-yellow-400">
                 <div class="text-[10px] text-yellow-600 font-bold uppercase tracking-wider flex items-center justify-center gap-1">
@@ -869,7 +857,7 @@
             <div class="w-full md:col-span-2 xl:col-span-12 xl:order-last">
                 <label class="block text-xs font-bold text-slate-500 mb-1.5">本次追加的具体出货数量</label>
                 <div id="add-quantities-container" class="w-full">
-                    <div class="grid grid-cols-4 gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200 w-full">
+                    <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200 w-full">
                         <div class="text-center">
                             <span class="block text-[10px] font-bold text-amber-600 mb-1">追加和解</span>
                             <input type="number" id="num-tied" min="0" value="0" class="w-full bg-white border border-slate-200 rounded-lg py-1 text-xs font-mono font-bold text-center text-amber-600 focus:outline-none focus:border-amber-400">
@@ -877,14 +865,6 @@
                         <div class="text-center">
                             <span class="block text-[10px] font-bold text-slate-600 mb-1">追加毕业</span>
                             <input type="number" id="num-grad" min="0" value="0" class="w-full bg-white border border-slate-200 rounded-lg py-1 text-xs font-mono font-bold text-center text-slate-800 focus:outline-none focus:border-slate-400">
-                        </div>
-                        <div class="text-center">
-                            <span class="block text-[10px] font-bold text-purple-600 mb-1">追加大毕业</span>
-                            <input type="number" id="num-big-grad" min="0" value="0" class="w-full bg-white border border-slate-200 rounded-lg py-1 text-xs font-mono font-bold text-center text-purple-600 focus:outline-none focus:border-purple-400">
-                        </div>
-                        <div class="text-center">
-                            <span class="block text-[10px] font-bold text-red-600 mb-1">追加金帮</span>
-                            <input type="number" id="num-gold-grad" min="0" value="0" class="w-full bg-white border border-slate-200 rounded-lg py-1 text-xs font-mono font-bold text-center text-red-600 focus:outline-none focus:border-red-400">
                         </div>
                     </div>
                 </div>
@@ -896,7 +876,7 @@
             </div>
             <div class="w-full xl:col-span-2">
                 <label class="block text-xs font-bold text-yellow-600 mb-1.5">✨ 闪光出货</label>
-                <input type="number" id="num-shiny-useful" min="0" value="0" class="w-full bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2.5 text-xs font-mono font-black text-center text-yellow-700 focus:outline-none focus:border-yellow-400" title="闪光和解及以上数量，不细分和解/毕业/大毕业/金帮">
+                <input type="number" id="num-shiny-useful" min="0" value="0" class="w-full bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2.5 text-xs font-mono font-black text-center text-yellow-700 focus:outline-none focus:border-yellow-400" title="闪光和解与毕业合计，不含打工">
             </div>
             <button onclick="addPokemon()" class="w-full xl:col-span-2 h-[42px] bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-6 py-3 rounded-xl transition duration-150 flex items-center justify-center gap-2 whitespace-nowrap">
                 <i class="fa-solid fa-pen-fancy"></i> 录入到 Box
@@ -985,6 +965,7 @@
                     <button onclick="openHistoryModal()" class="px-3 py-1.5 rounded-xl font-bold text-xs transition bg-slate-100 text-slate-700 shadow-sm flex items-center gap-1 hover:bg-slate-200" title="查阅过去所有盲盒对撞的历史长卷">
                         <i class="fa-solid fa-clock text-indigo-500"></i> 📜 历史抽卡库
                     </button>
+                    <button type="button" onclick="FishPanels.open()" class="pa-btn pa-primary">个体评价 · 试用</button>
                     <button onclick="openGraduationDexModal()" class="px-3 py-1.5 rounded-xl font-bold text-xs transition bg-amber-100 text-amber-800 shadow-sm flex items-center gap-1 hover:bg-amber-200" title="查看和补录已经出货的宝可梦个体面板">
                         <i class="fa-solid fa-trophy text-amber-600"></i> 🏆 出货库
                     </button>
@@ -5506,7 +5487,7 @@ function cloneGraduationPanelState(payload = {}) {
     const rawTargetLevel = Number(payload.trainingTargetLevel);
     const rawMainSkillLevel = Number(payload.mainSkillLevel);
     return {
-        date: payload.date || getTodayLocalDateString(),
+        date: payload.date === '' ? '' : (payload.date || getTodayLocalDateString()),
         session: payload.session || '',
 
         name: payload.name || '',
@@ -5556,6 +5537,7 @@ function buildGraduationDexEntry(payload = {}) {
         id: payload.id || (now + Math.floor(Math.random() * 1000)),
         source: payload.source || 'manual',
         sourceId: payload.sourceId || null,
+        ...(payload.appraisal ? {appraisal:{...payload.appraisal}} : {}),
         createdAt: payload.createdAt || new Date().toISOString(),
         // 捕捉档案与当前养成状态分别计时。否则另一台设备只编辑了当前等级，
         // 也可能把较旧的捕捉名称/评价整条覆盖回来，造成大仓重新提示待补录。
@@ -5604,6 +5586,7 @@ function normalizeGraduationDexEntry(item) {
             id: item.id || (Date.now() + Math.floor(Math.random() * 1000)),
             source: item.source || 'manual',
             sourceId: item.sourceId || null,
+            ...(item.appraisal ? {appraisal:{...item.appraisal}} : {}),
             createdAt: item.createdAt || new Date().toISOString(),
             captureUpdatedAt: item.captureUpdatedAt || item.createdAt || '',
             excludeFromLuck: !!item.excludeFromLuck,
@@ -5622,6 +5605,7 @@ function normalizeGraduationDexEntry(item) {
         isFuturePotential: !!item.isFuturePotential,
         source: item.source || 'manual',
         sourceId: item.sourceId || null,
+        appraisal: item.appraisal,
         createdAt: item.createdAt,
         captureUpdatedAt: item.captureUpdatedAt || item.updatedAt || item.createdAt,
         nickname: item.nickname || item.nickName || item.currentNickname || item.currentName || item.name || '',
@@ -5635,6 +5619,7 @@ function normalizeGraduationDexEntry(item) {
             subskills: item.subskills,
             nature: item.nature,
             foodCombo: item.foodCombo,
+            isShiny: !!item.isShiny,
             ingredientIds: Array.isArray(item.ingredientIds) ? item.ingredientIds.slice(0, 3) : getPokemonIngredientIdSnapshot(item.name, item.foodCombo || 'ABB')
         },
         current: {
@@ -5758,12 +5743,15 @@ function mergeGraduationDex(cloudDex = [], localDex = [], localDeleted = {}) {
         }
 
         return Object.assign({}, newerCurrent, {
+            appraisal: (candidate.appraisal?.updated || 0) > (existing.appraisal?.updated || 0) ? candidate.appraisal : existing.appraisal || candidate.appraisal,
             id: newerCurrent.id || existing.id || candidate.id,
             source: newerCurrent.source || existing.source || candidate.source || 'manual',
             sourceId: newerCurrent.sourceId || existing.sourceId || candidate.sourceId || null,
             createdAt: existing.createdAt || candidate.createdAt || newerCurrent.createdAt,
             captureUpdatedAt: newerCapture.captureUpdatedAt || newerCapture.createdAt || '',
             capture: newerCapture.capture,
+            isWorker: !!newerCapture.isWorker,
+            isFuturePotential: !!newerCapture.isFuturePotential,
             current: newerCurrent.current
         });
     };
@@ -6125,7 +6113,7 @@ function syncGraduationDexFromHistoryRecord(item) {
 
     const existing = graduationDex.find(x => String(x.sourceId) === String(item.id));
 
-    if (isGraduationResult(item.result)) {
+    if (isGraduationResult(item.result) || item.isWorker) {
         // 历史记录曾因取消出货资格而自动删除，后来重新成为出货时允许恢复；
         // 但玩家在出货库主动删除的档案仍然保持删除。
         Object.entries(graduationDexDeleted || {}).forEach(([key, tombstone]) => {
@@ -6149,7 +6137,9 @@ function syncGraduationDexFromHistoryRecord(item) {
 
         if (existing) {
             const captureChanged = JSON.stringify(existing.capture || {}) !== JSON.stringify(captureState);
+            existing.isWorker=!!item.isWorker;
             existing.capture = captureState;
+            window.FishPanels?.promote(existing);
             if (captureChanged) existing.captureUpdatedAt = new Date().toISOString();
             // current 是玩家养成后的展示档案，历史被精修时默认不覆盖 current
             if (!existing.current) {
@@ -6162,6 +6152,7 @@ function syncGraduationDexFromHistoryRecord(item) {
             graduationDex.unshift(buildGraduationDexEntry({
                 source: 'daily',
                 sourceId: item.id,
+                isWorker: !!item.isWorker,
                 nickname: captureState.name,
                 capture: captureState,
                 current: captureState
@@ -8870,44 +8861,28 @@ function getEvolutionCatchWeight(name) {
     let standardName = pokemonDictionary[rawName] ? pokemonDictionary[rawName].standard : rawName;
     let dict = pokemonDictionary[standardName];
     let isFood = dict && dict.type === 'food';
-    let isSpecialDowngrade = isSpecialStandardDowngradeName(standardName);
-    let isSpecialThreeTier = dict && isSpecialSkillThreeTierDisplay(standardName);
-    let isLatiosLine = isLatiCustomScoringName(standardName);
-    let isThreeColumnResultGrid = isSpecialDowngrade || isSpecialThreeTier || isLatiosLine;
-    let latiLabel = getLatiCustomLabel(standardName);
-
     if (isFood) {
         container.innerHTML = `
         <div class="flex flex-col gap-1 bg-slate-50 p-2 rounded-xl border border-slate-200 text-[10px] w-full">
-            <div class="grid grid-cols-5 gap-1 items-center text-center font-bold text-slate-400 border-b border-slate-200/60 pb-1">
-                <div class="text-left pl-1">追加食材轨道</div><div>和解</div><div>毕业</div><div>大毕业</div><div>金帮毕业</div>
+            <div class="grid grid-cols-3 gap-1 items-center text-center font-bold text-slate-400 border-b border-slate-200/60 pb-1">
+                <div class="text-left pl-1">追加食材轨道</div><div>和解</div><div>毕业</div>
             </div>
             ${getFoodTrackAddRowsHTML(standardName, 'num')}
             <div class="text-[9px] text-slate-400 font-bold pt-1 border-t border-slate-200/50">非主流：用于玩家自行认可的非默认食材形态，算分暂按 ABB 轨道处理。</div>
         </div>`;
     } else {
         container.innerHTML = `
-        <div class="grid ${isThreeColumnResultGrid ? 'grid-cols-3' : 'grid-cols-4'} gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200 w-full">
-            ${isSpecialDowngrade ? '' : `
+        <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200 w-full">
             <div class="text-center">
                 <span class="block text-[10px] font-bold text-amber-600 mb-1">追加和解</span>
                 <input type="number" id="num-tied" min="0" value="0" class="w-full bg-white border border-slate-200 rounded-lg py-1 text-xs font-mono font-bold text-center text-amber-600 focus:outline-none focus:border-amber-400">
-            </div>`}
+            </div>
             <div class="text-center">
                 <span class="block text-[10px] font-bold text-slate-600 mb-1">追加毕业</span>
                 <input type="number" id="num-grad" min="0" value="0" class="w-full bg-white border border-slate-200 rounded-lg py-1 text-xs font-mono font-bold text-center text-slate-800 focus:outline-none focus:border-slate-400">
             </div>
-            ${isSpecialThreeTier && !isLatiosLine ? '' : `
-            <div class="text-center">
-                <span class="block text-[10px] font-bold text-purple-600 mb-1">追加大毕业</span>
-                <input type="number" id="num-big-grad" min="0" value="0" class="w-full bg-white border border-slate-200 rounded-lg py-1 text-xs font-mono font-bold text-center text-purple-600 focus:outline-none focus:border-purple-400">
-            </div>`}
-            ${isLatiosLine ? '' : `<div class="text-center">
-                <span class="block text-[10px] font-bold text-red-600 mb-1">追加金帮毕业</span>
-                <input type="number" id="num-gold-grad" min="0" value="0" class="w-full bg-white border border-slate-200 rounded-lg py-1 text-xs font-mono font-bold text-center text-red-600 focus:outline-none focus:border-red-400">
-            </div>`}
         </div>
-        ${isLatiosLine ? `<div class="text-[9px] text-cyan-500 font-bold mt-1 px-1">${latiLabel}专用三线：和解 / 毕业 / 大毕业；不设置金帮毕业线。</div>` : (isSpecialDowngrade ? `<div class="text-[9px] text-amber-500 font-bold mt-1 px-1">特异放宽标准：不设置和解录入；毕业 / 大毕业 / 金帮毕业三档。</div>` : (isSpecialThreeTier ? `<div class="text-[9px] text-slate-400 font-bold mt-1 px-1">特殊技能宝暂定三档：和解 / 毕业 / 金帮毕业；不使用大毕业档位。</div>` : ''))}`;
+        `;
     }
 }
 
@@ -9083,7 +9058,7 @@ function getEvolutionCatchWeight(name) {
                             </span>
                             <div>
                                 <div class="text-xs font-black ${cfg.title}">${cfg.label}速览</div>
-                                <div class="text-[9px] text-slate-400 font-bold">${s.species} 种 · 毕业及以上 ${graduatedTotal}</div>
+                                <div class="text-[9px] text-slate-400 font-bold">${s.species} 种 · 毕业 ${graduatedTotal}</div>
                             </div>
                         </div>
                         <div class="text-right">
@@ -9093,11 +9068,9 @@ function getEvolutionCatchWeight(name) {
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-                        ${makeMiniStat('自用和解', s.tied, 'text-amber-600')}
-                        ${makeMiniStat('毕业', s.grad, 'text-slate-700')}
-                        ${makeMiniStat('大毕业', s.bigGrad, 'text-purple-600')}
-                        ${makeMiniStat('金帮', s.goldGrad, 'text-red-600')}
+                    <div class="grid grid-cols-3 gap-1.5">
+                        ${makeMiniStat('和解', s.tied, 'text-amber-600')}
+                        ${makeMiniStat('毕业', graduatedTotal, 'text-slate-700')}
                         ${makeMiniStat('闪光出货', s.shinyUseful, 'text-yellow-600')}
                     </div>
                 </div>`;
@@ -9455,6 +9428,7 @@ function getEvolutionCatchWeight(name) {
 
         function updateBoxUI(saveToCloud = true) {
             normalizePlayerBox();
+            window.FishPanels?.reindex();
             localStorage.setItem(getLocalStorageKey(), JSON.stringify(playerBox));
 
             if (saveToCloud) {
@@ -9482,9 +9456,7 @@ function getEvolutionCatchWeight(name) {
             document.getElementById('total-eval-catches').innerText = totalEvalCatches + ' 只';
             
             document.getElementById('total-tied').innerText = totalTied;
-            document.getElementById('total-grad').innerText = totalGrad;
-            document.getElementById('total-big-grad').innerText = totalBigGrad;
-            document.getElementById('total-gold-grad').innerText = totalGoldGrad;
+            document.getElementById('total-grad').innerText = totalGrad + totalBigGrad + totalGoldGrad;
             const shinyUsefulEl = document.getElementById('total-shiny-useful');
             if (shinyUsefulEl) shinyUsefulEl.innerText = totalShinyUseful;
             const shinyAllEl = document.getElementById('total-shiny-all');
@@ -9778,7 +9750,7 @@ function getEvolutionCatchWeight(name) {
                 else if (rate >= 15) badgeColor = "bg-slate-200 text-slate-700"; 
                 else badgeColor = "bg-rose-100 text-rose-700 font-black";
 
-                let graduationDexAuditHTML = getGraduationDexAuditHTML(p);
+                let graduationDexAuditHTML = window.FishPanels ? FishPanels.card(p) : getGraduationDexAuditHTML(p);
 
                 if (editingIndices[idx]) {
                     return `
@@ -9815,15 +9787,10 @@ function getEvolutionCatchWeight(name) {
                                 <input type="number" id="edit-shiny-${idx}" value="${p.shinyUsefulCount || 0}" class="w-full border border-yellow-200 rounded text-center text-xs font-mono py-0.5 text-yellow-700 bg-white">
                             </div>
                         </div>` : `
-                        <div class="grid ${isThreeColumnResultGrid ? 'grid-cols-3' : 'grid-cols-4'} gap-1 text-center bg-white p-2 rounded-xl border border-slate-200">
-                            ${isSpecialDowngrade ? '' : `
+                        <div class="grid grid-cols-2 gap-1 text-center bg-white p-2 rounded-xl border border-slate-200">
                                 <div><span class="block text-[9px] text-amber-600 font-bold mb-0.5">总和解</span><input type="number" id="edit-tied-${idx}" value="${p.tiedCount}" class="w-full border border-slate-200 rounded text-center text-xs font-mono py-0.5 text-amber-600"></div>
-                            `}
-                            <div><span class="block text-[9px] text-slate-600 font-bold mb-0.5">总毕业</span><input type="number" id="edit-grad-${idx}" value="${p.gradCount}" class="w-full border border-slate-200 rounded text-center text-xs font-mono py-0.5 text-slate-800"></div>
-                            ${isSpecialThreeTier && !isLatiosLine ? '' : `<div><span class="block text-[9px] text-purple-600 font-bold mb-0.5">总大毕业</span><input type="number" id="edit-big-grad-${idx}" value="${p.bigGradCount}" class="w-full border border-slate-200 rounded text-center text-xs font-mono py-0.5 text-purple-600"></div>`}
-                            ${isLatiosLine ? '' : `<div><span class="block text-[9px] text-red-600 font-bold mb-0.5">总金帮毕业</span><input type="number" id="edit-gold-grad-${idx}" value="${p.goldGradCount}" class="w-full border border-slate-200 rounded text-center text-xs font-mono py-0.5 text-red-600"></div>`}
+                            <div><span class="block text-[9px] text-slate-600 font-bold mb-0.5">总毕业</span><input type="number" id="edit-grad-${idx}" value="${boxGraduated(p)}" class="w-full border border-slate-200 rounded text-center text-xs font-mono py-0.5 text-slate-800"></div>
                         </div>
-                        ${isLatiosLine ? `<div class="text-[9px] text-cyan-500 font-bold mt-1">${latiLabel}专用三线：和解 / 毕业 / 大毕业；无金帮毕业线。</div>` : (isSpecialThreeTier ? `<div class="text-[9px] text-slate-400 font-bold mt-1">特殊技能宝暂定三档：和解 / 毕业 / 金帮毕业；不使用大毕业档。</div>` : '')}
                         <div class="grid grid-cols-2 gap-2 bg-yellow-50/70 border border-yellow-200 rounded-xl p-2 text-center">
                             <div>
                                 <span class="block text-[9px] text-yellow-700 font-black mb-0.5">✨ 闪光总数</span>
@@ -9859,26 +9826,15 @@ function getEvolutionCatchWeight(name) {
                     </div>
                     ${graduationDexAuditHTML}
                     ${getLuckExcludePanelHTML(p, idx, isLatiosLine, isSpecialDowngrade, isSpecialThreeTier)}
-                    <div class="grid ${isThreeColumnResultGrid ? 'grid-cols-3' : 'grid-cols-4'} gap-2 text-center bg-slate-50/50 p-2 rounded-xl border border-slate-100">
-                        ${isSpecialDowngrade ? '' : `
+                    <div class="grid grid-cols-2 gap-2 text-center bg-slate-50/50 p-2 rounded-xl border border-slate-100">
                         <div class="px-1 py-1 rounded-lg ${p.tiedCount > 0 ? 'bg-amber-50 text-amber-700 font-bold' : 'text-slate-300'}">
-                            <div class="text-[9px]">${isSpecialThreeTier ? '和解' : '自用和解'}</div><div class="text-xs font-mono mt-0.5">${p.tiedCount}</div>
+                            <div class="text-[9px]">和解</div><div class="text-xs font-mono mt-0.5">${p.tiedCount}</div>
                             ${isFoodType && p.tiedCount > 0 ? getFoodTrackBreakdownHTML(p, 'tied') : ''}
                         </div>
-                        `}
-                        <div class="px-1 py-1 rounded-lg ${p.gradCount > 0 ? 'bg-slate-100 text-slate-800 font-bold' : 'text-slate-300'}">
-                            <div class="text-[9px]">毕业</div><div class="text-xs font-mono mt-0.5">${p.gradCount}</div>
-                            ${isFoodType && p.gradCount > 0 ? getFoodTrackBreakdownHTML(p, 'grad') : ''}
+                        <div class="px-1 py-1 rounded-lg ${boxGraduated(p) > 0 ? 'bg-slate-100 text-slate-800 font-bold' : 'text-slate-300'}">
+                            <div class="text-[9px]">毕业</div><div class="text-xs font-mono mt-0.5">${boxGraduated(p)}</div>
+                            ${isFoodType && boxGraduated(p) > 0 ? getFoodTrackBreakdownHTML(p, 'grad') : ''}
                         </div>
-                        ${isSpecialThreeTier && !isLatiosLine ? '' : `
-                        <div class="px-1 py-1 rounded-lg ${p.bigGradCount > 0 ? 'bg-purple-50 text-purple-600 font-bold' : 'text-slate-300'}">
-                            <div class="text-[9px]">大毕业</div><div class="text-xs font-mono mt-0.5">${p.bigGradCount}</div>
-                            ${isFoodType && p.bigGradCount > 0 ? getFoodTrackBreakdownHTML(p, 'bigGrad') : ''}
-                        </div>`}
-                        ${isLatiosLine ? '' : `<div class="px-1 py-1 rounded-lg ${p.goldGradCount > 0 ? 'bg-red-50 text-red-600 font-bold' : 'text-slate-300'}">
-                            <div class="text-[9px]">金帮毕业</div><div class="text-xs font-mono mt-0.5">${p.goldGradCount}</div>
-                            ${isFoodType && p.goldGradCount > 0 ? getFoodTrackBreakdownHTML(p, 'goldGrad') : ''}
-                        </div>`}
                     </div>
                     <div class="rounded-xl border ${(p.shinyCount || p.shinyUsefulCount) > 0 ? 'border-yellow-200 bg-yellow-50 text-yellow-700' : 'border-slate-100 bg-slate-50/60 text-slate-300'} px-3 py-1.5 text-[10px] font-black flex items-center justify-between gap-2">
                         <span><i class="fa-solid fa-sparkles"></i> 闪光统计</span>
@@ -9886,14 +9842,7 @@ function getEvolutionCatchWeight(name) {
                     </div>
                     <div class="border-t border-slate-50 pt-2.5 text-[11px] flex items-center justify-between">
                         <div class="flex items-center gap-1">${adviceHTML}</div>
-                        ${isLatiosLine ? `<div class="text-[10px] text-cyan-600 font-bold bg-cyan-50 px-2 py-0.5 rounded-lg border border-cyan-200/50"><i class="fa-solid fa-dragon mr-0.5"></i> ${latiLabel}专用三线：和解/毕业/大毕业，无金帮线</div>` : ''}
-                        ${isEeveeBase ? `<div class="text-[10px] text-purple-600 font-bold bg-purple-50 px-2 py-0.5 rounded-lg border border-purple-200/50"><i class="fa-solid fa-paw mr-0.5"></i> 伊布专用判定</div>` : ''}
-                        ${isEspeon ? `<div class="text-[10px] text-violet-600 font-bold bg-violet-50 px-2 py-0.5 rounded-lg border border-violet-200/50"><i class="fa-solid fa-sun mr-0.5"></i> 太阳伊布专用判定</div>` : ''}
-                        ${isEeveeNormalSkillEvo ? `<div class="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200/50"><i class="fa-solid fa-wand-magic-sparkles mr-0.5"></i> 按普通技能型标准</div>` : ''}
-                        ${isEeveeOtherEvo ? `<div class="text-[10px] text-slate-400 font-medium bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200/50"><i class="fa-solid fa-user-pen mr-0.5"></i> 该进化型暂不提供系统推荐，请自行选择档位</div>` : ''}
-                        ${isSpecialScored ? `<div class="text-[10px] text-indigo-600 font-bold bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-200/50"><i class="fa-solid fa-flask mr-0.5"></i> 特殊技能暂定三档评分：按树果毕业/大毕业/金帮概率映射</div>` : ''}
                         ${isSpecialExcluded ? `<div class="text-[10px] text-slate-400 font-medium bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200/50"><i class="fa-solid fa-shield-halved text-slate-400 mr-0.5"></i> 暂不计入运气计算</div>` : ''}
-                        ${isSpecialStandardDowngradeName(p.name) ? `<div class="text-[10px] text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200/40"><i class="fa-solid fa-wand-magic-sparkles mr-0.5"></i> 毕业标准降级，一般的和解即视为毕业</div>` : ''}
                     </div>
                 </div>`;
             }).join('');
@@ -9942,8 +9891,6 @@ function getEvolutionCatchWeight(name) {
     } else {
         addedTied = parseInt(document.getElementById('num-tied')?.value) || 0;
         addedGrad = parseInt(document.getElementById('num-grad').value) || 0;
-        addedBigGrad = parseInt(document.getElementById('num-big-grad')?.value) || 0;
-        addedGoldGrad = isLatiCustomScoringName(standardName) ? 0 : (parseInt(document.getElementById('num-gold-grad')?.value) || 0);
     }
 
     let existingIndex = findCompatiblePokemonBoxIndex(standardName);
@@ -10846,7 +10793,7 @@ function getGraduationDexLuckExcludedShinyUsefulByName(name) {
     return graduationDex.filter(item => {
         if (!item || !item.excludeFromLuck) return false;
         const cap = getGraduationCapture(item);
-        return cap && cacanonicalPaldeanWooperName(p.name) === canonicalPaldeanWooperName(name) && isGraduationResult(cap.result) && !!cap.isShiny;
+        return cap && canonicalPaldeanWooperName(cap.name) === canonicalPaldeanWooperName(name) && isGraduationResult(cap.result) && !!cap.isShiny;
     }).length;
 }
 
@@ -11058,16 +11005,32 @@ function applyShinyTotalToBoxRecord(p, delta = 1) {
     if ((Number(p.shinyUsefulCount) || 0) > p.shinyCount) p.shinyCount = Number(p.shinyUsefulCount) || 0;
 }
 
+// 界面只设两档；旧细分用于已保存的评分、排除和断档，调整总数时先保留原细分。
+function boxGraduated(p,track=''){
+    const suffix=track?'_'+track:'';
+    return ['grad','bigGrad','goldGrad'].reduce((n,k)=>n+(Number(p[k+'Count'+suffix])||0),0);
+}
+function splitLegacyGraduates(p,total,track=''){
+    const suffix=track?'_'+track:'';
+    total=Math.max(0,total);
+    const goldGrad=Math.min(Number(p?.['goldGradCount'+suffix])||0,total);
+    const bigGrad=Math.min(Number(p?.['bigGradCount'+suffix])||0,total-goldGrad);
+    return {goldGrad,bigGrad,grad:total-goldGrad-bigGrad};
+}
+
 function readFoodTrackCountsFromInputs(prefix = 'num', index = null) {
     const out = {};
     FOOD_TRACK_KEYS.forEach(track => {
         const suffix = track.toLowerCase();
         const idxSuffix = index === null || index === undefined ? '' : `-${index}`;
+        // 未显示的旧食材路线不能因保存其他行而归零。
+        if(index!=null&&!document.getElementById(`${prefix}-grad-${suffix}${idxSuffix}`)){
+            out[track]=Object.fromEntries(LUCK_RESULT_ORDER.map(k=>[k,Number(playerBox[index][getFoodTrackCountKey(k,track)])||0]));
+            return;
+        }
         out[track] = {
             tied: parseInt(document.getElementById(`${prefix}-tied-${suffix}${idxSuffix}`)?.value) || 0,
-            grad: parseInt(document.getElementById(`${prefix}-grad-${suffix}${idxSuffix}`)?.value) || 0,
-            bigGrad: parseInt(document.getElementById(`${prefix}-big-grad-${suffix}${idxSuffix}`)?.value) || 0,
-            goldGrad: parseInt(document.getElementById(`${prefix}-gold-${suffix}${idxSuffix}`)?.value) || 0
+            ...splitLegacyGraduates(index==null?null:playerBox[index],parseInt(document.getElementById(`${prefix}-grad-${suffix}${idxSuffix}`)?.value)||0,track)
         };
     });
     return out;
@@ -11105,12 +11068,10 @@ function getFoodTrackAddRowsHTML(name, prefix = 'num', values = {}, index = null
         const suffix = track.toLowerCase();
         const row = values[track] || {};
         return `
-                    <div class="grid grid-cols-5 gap-1.5 items-center text-center">
+                    <div class="grid grid-cols-3 gap-1.5 items-center text-center">
                         <div class="text-left font-black ${meta.color} pl-1">${meta.label}</div>
                         <input type="number" id="${prefix}-tied-${suffix}${idxSuffix}" min="0" value="${row.tied || 0}" class="w-full bg-white border border-slate-200 rounded-lg py-0.5 text-xs font-mono font-bold text-center text-amber-600 focus:outline-none focus:border-amber-400">
-                        <input type="number" id="${prefix}-grad-${suffix}${idxSuffix}" min="0" value="${row.grad || 0}" class="w-full bg-white border border-slate-200 rounded-lg py-0.5 text-xs font-mono font-bold text-center text-slate-800 focus:outline-none focus:border-slate-400">
-                        <input type="number" id="${prefix}-big-grad-${suffix}${idxSuffix}" min="0" value="${row.bigGrad || 0}" class="w-full bg-white border border-slate-200 rounded-lg py-0.5 text-xs font-mono font-bold text-center text-purple-600 focus:outline-none focus:border-purple-400">
-                        <input type="number" id="${prefix}-gold-${suffix}${idxSuffix}" min="0" value="${row.goldGrad || 0}" class="w-full bg-white border border-slate-200 rounded-lg py-0.5 text-xs font-mono font-bold text-center text-red-600 focus:outline-none focus:border-red-400">
+                        <input type="number" id="${prefix}-grad-${suffix}${idxSuffix}" min="0" value="${(row.grad||0)+(row.bigGrad||0)+(row.goldGrad||0)}" class="w-full bg-white border border-slate-200 rounded-lg py-0.5 text-xs font-mono font-bold text-center text-slate-800 focus:outline-none focus:border-slate-400">
                     </div>`;
     }).join('');
 }
@@ -11128,8 +11089,8 @@ function getFoodTrackEditHTML(p, idx) {
     });
     return `
         <div class="flex flex-col gap-2 bg-white p-3 rounded-xl border border-slate-200 text-[11px]">
-            <div class="grid grid-cols-5 gap-1 items-center text-center font-bold text-slate-400 border-b border-slate-100 pb-1">
-                <div class="text-left pl-1">食材档</div><div>和解</div><div>毕业</div><div>大毕业</div><div>金帮毕业</div>
+            <div class="grid grid-cols-3 gap-1 items-center text-center font-bold text-slate-400 border-b border-slate-100 pb-1">
+                <div class="text-left pl-1">食材档</div><div>和解</div><div>毕业</div>
             </div>
             ${getFoodTrackAddRowsHTML(p.name, 'edit', values, idx)}
             <div class="text-[9px] text-slate-400 font-bold pt-1 border-t border-slate-100">非主流轨道暂按 ABB 出货概率参与算分。</div>
@@ -11141,7 +11102,7 @@ function getFoodTrackBreakdownHTML(p, result) {
     ensureFoodTrackCounts(p);
     const pieces = FOOD_TRACK_KEYS
         .map(track => {
-            const n = Number(p[getFoodTrackCountKey(result, track)]) || 0;
+            const n = result==='grad'?boxGraduated(p,track):Number(p[getFoodTrackCountKey(result, track)])||0;
             return n > 0 ? `${n}${getFoodTrackShortName(track)}` : '';
         })
         .filter(Boolean);
@@ -12455,32 +12416,20 @@ function convertRateToObjectiveScore(rate) {
     let shinyCount = parseInt(document.getElementById(`edit-shiny-total-${index}`)?.value) || shinyUsefulCount;
     const p = playerBox[index];
     const isFood = isFoodPokemonName(p.name);
+    let trackCounts;
 
     if (isFood) {
-        const trackCounts = readFoodTrackCountsFromInputs('edit', index);
+        trackCounts = readFoodTrackCountsFromInputs('edit', index);
         const totals = sumFoodTrackCounts(trackCounts);
         tiedCount = totals.tied;
         gradCount = totals.grad;
         bigGradCount = totals.bigGrad;
         goldGradCount = totals.goldGrad;
 
-        ensureFoodTrackCounts(p);
-        FOOD_TRACK_KEYS.forEach(track => {
-            const row = trackCounts[track] || {};
-            p[`tiedCount_${track}`] = Number(row.tied) || 0;
-            p[`gradCount_${track}`] = Number(row.grad) || 0;
-            p[`bigGradCount_${track}`] = Number(row.bigGrad) || 0;
-            p[`goldGradCount_${track}`] = Number(row.goldGrad) || 0;
-        });
     } else {
-        if (isSpecialStandardDowngradeName(p.name)) {
-            tiedCount = 0;
-        } else {
-            tiedCount = parseInt(document.getElementById(`edit-tied-${index}`).value) || 0;
-        }
-        gradCount = parseInt(document.getElementById(`edit-grad-${index}`).value) || 0;
-        bigGradCount = parseInt(document.getElementById(`edit-big-grad-${index}`)?.value) || 0;
-        goldGradCount = isLatiCustomScoringName(p.name) ? 0 : (parseInt(document.getElementById(`edit-gold-grad-${index}`)?.value) || 0);
+        tiedCount = parseInt(document.getElementById(`edit-tied-${index}`).value) || 0;
+        const totals=splitLegacyGraduates(p,parseInt(document.getElementById(`edit-grad-${index}`).value)||0);
+        gradCount=totals.grad;bigGradCount=totals.bigGrad;goldGradCount=totals.goldGrad;
     }
 
     let totalGolds = tiedCount + gradCount + bigGradCount + goldGradCount;
@@ -12489,6 +12438,16 @@ function convertRateToObjectiveScore(rate) {
     if (shinyUsefulCount > totalGolds) { alert("数据矛盾！闪光出货数不能大于和解及以上总数"); return; }
     if (shinyUsefulCount > shinyCount) { alert("数据矛盾！闪光出货数不能大于闪光总数"); return; }
 
+    if (trackCounts) {
+        ensureFoodTrackCounts(p);
+        FOOD_TRACK_KEYS.forEach(track => {
+            const row = trackCounts[track] || {};
+            p[`tiedCount_${track}`] = Number(row.tied) || 0;
+            p[`gradCount_${track}`] = Number(row.grad) || 0;
+            p[`bigGradCount_${track}`] = Number(row.bigGrad) || 0;
+            p[`goldGradCount_${track}`] = Number(row.goldGrad) || 0;
+        });
+    }
     p.count = count;
     p.lockMode = lockMode;
     p.tiedCount = tiedCount;
@@ -12769,8 +12728,7 @@ function openSingleDailyCheckInModal(options = {}) {
                             <button type="button" onclick="selectQuickDailyCheckInResult('none', event)" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] font-black text-slate-700 hover:bg-slate-100"><i class="fa-solid fa-xmark w-4 text-center text-slate-400"></i>没货</button>
                             <button type="button" onclick="selectQuickDailyCheckInResult('tied', event)" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] font-black text-amber-700 hover:bg-amber-50"><i class="fa-solid fa-handshake w-4 text-center"></i>和解</button>
                             <button type="button" onclick="selectQuickDailyCheckInResult('grad', event)" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] font-black text-emerald-700 hover:bg-emerald-50"><i class="fa-solid fa-graduation-cap w-4 text-center"></i>毕业</button>
-                            <button type="button" onclick="selectQuickDailyCheckInResult('bigGrad', event)" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] font-black text-purple-700 hover:bg-purple-50"><i class="fa-solid fa-gem w-4 text-center"></i>大毕业</button>
-                            <button type="button" onclick="selectQuickDailyCheckInResult('goldGrad', event)" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] font-black text-red-700 hover:bg-red-50"><i class="fa-solid fa-crown w-4 text-center"></i>金帮毕业</button>
+                            <button type="button" onclick="selectQuickDailyCheckInResult('worker', event)" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] font-black text-purple-700 hover:bg-purple-50"><i class="fa-solid fa-helmet-safety w-4 text-center"></i>打工</button>
                         </div>
                     </div>
                 </div>
@@ -12876,7 +12834,7 @@ function openSingleDailyCheckInModal(options = {}) {
             <div class="grid grid-cols-2 gap-2 pt-1">
                 <div>
                     <label class="block text-[10px] font-bold text-slate-500 mb-1">40+级锁金策略</label>
-                    <select id="checkin-lock" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
+                    <select id="checkin-lock" onchange="triggerLivePanelAudit()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
                         <option value="none">不锁金</option>
                         <option value="one">锁 1 金</option>
                         <option value="two">锁 2 金</option>
@@ -12892,17 +12850,14 @@ function openSingleDailyCheckInModal(options = {}) {
 
             <div class="border-t border-slate-100 pt-3">
                 <label class="block text-[10px] font-bold text-slate-600 mb-1">
-                    🏆 最终出货品质盖章判定
+                    🏆 我的录入分类 · 可与面板评价不同
                 </label>
                 <button type="button" onclick="syncToSystemRecommendation(event)" class="w-full mb-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white border border-indigo-700 px-3 py-2 rounded-xl font-black text-xs transition shadow-md flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-robot"></i> 系统打分：采用当前算法推荐
                 </button>
                 <select id="checkin-result" onchange="window.userManuallyOverrodeResult = true; syncQuickDailyCheckInResultFromSelect(); toggleCheckInFoodTrack();" class="w-full bg-slate-900 border border-slate-950 rounded-xl px-3 py-2 text-xs font-black text-white focus:outline-none">
-                    <option value="none" class="text-slate-400 font-bold">❌ 没货/白条 (给大盘做慈善)</option>
-                    <option value="tied" class="text-amber-400 font-bold">🔸 和解 (能当个过渡帮手)</option>
-                    <option value="grad" class="text-emerald-400 font-bold">🟩 毕业 (核心功能完全解锁)</option>
-                    <option value="bigGrad" class="text-purple-400 font-bold">🔮 大毕业 (双技能正性格神兵)</option>
-                    <option value="goldGrad" class="text-red-400 font-bold">👑 金帮毕业 (自带光环图腾)</option>
+                    <option value="none">没货</option><option value="tied">和解</option>
+                    <option value="grad">毕业</option><option value="worker">打工 · 单独归档，不计出货</option>
                 </select>
                 <label class="mt-2 flex items-center justify-between gap-2 bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2 text-[11px] font-black text-yellow-800">
                     <span><i class="fa-solid fa-sparkles text-yellow-500"></i> 这只是闪光宝可梦</span>
@@ -12938,8 +12893,7 @@ const QUICK_DAILY_RESULT_META = {
     none: { label: '没货', icon: 'fa-xmark' },
     tied: { label: '和解', icon: 'fa-handshake' },
     grad: { label: '毕业', icon: 'fa-graduation-cap' },
-    bigGrad: { label: '大毕业', icon: 'fa-gem' },
-    goldGrad: { label: '金帮毕业', icon: 'fa-crown' }
+    worker: { label: '打工', icon: 'fa-helmet-safety' }
 };
 
 function updateQuickDailyCheckInResultButton() {
@@ -15545,7 +15499,7 @@ function openSleepResearchDetail(date, session) {
         return `<div class="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
             <div class="min-w-0">
                 <div class="text-xs font-black text-slate-800 truncate">${log.name} ${log.isShiny ? '<span class=\"text-yellow-600\">✨</span>' : ''}</div>
-                <div class="text-[10px] text-slate-500 font-bold mt-0.5">${resultNames[log.result] || '没货'}${shape} · ${log.lockMode || 'two'}</div>
+                <div class="text-[10px] text-slate-500 font-bold mt-0.5">${log.isWorker?'打工':resultNames[boxTier(log.result)] || '没货'}${shape} · ${log.lockMode || 'two'}</div>
             </div>
             <div class="flex gap-1.5">
                 <button data-log-id="${safeIdAttr}" onclick="openEditHistoryLogModal(this.dataset.logId)" class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-black">编辑</button>
@@ -15983,7 +15937,7 @@ function renderTodayReportUI() {
 
         // 绘制当前睡眠批次内部包含的宠物胶囊卡片
         let chipsHTML = grouped[batchKey].map(item => {
-            let badge = resultBadges[item.result] || { text: "未知", cls: "bg-slate-100 text-slate-600" };
+            let badge = item.isWorker?{text:'打工',cls:'bg-sky-100 text-sky-700'}:resultBadges[boxTier(item.result)] || { text: "未知", cls: "bg-slate-100 text-slate-600" };
             let shapeText = getCheckInDisplayShapeTag(item);
             return `
             <div onclick="openEditDailyCheckInModal(${item.id})" class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border text-xs font-bold shadow-xs transition hover:bg-slate-50 cursor-pointer duration-150 active:scale-95 ${badge.cls}" title="点击重新唤醒该记录，可修改日期/睡眠班次等所有明细">
@@ -16014,6 +15968,21 @@ function renderTodayReportUI() {
 }
 
 // 🚀 局部新增：因果律时空倒流（撤销打卡，完美回滚云端与本地大仓）
+function removeCapturedOutcome(p,item){
+    const doc=graduationDex.find(d=>String(d.sourceId)===String(item.id));
+    const cap=doc&&getGraduationAuditSpeciesKey(doc.capture.name)===getGraduationAuditSpeciesKey(p.name)?doc.capture:item;
+    const track=isFoodPokemonName(p.name)?(cap.track||item.track||getFoodTrackForNameAndCombo(p.name,cap.foodCombo)):null;
+    const suffix=track?'_'+track:'';
+    const result=[cap.result,item.result,'grad','bigGrad','goldGrad'].find(k=>
+        isGraduationResult(k)&&boxTier(k)===boxTier(cap.result)&&p[k+'Count'+suffix]>0);
+    if(result){
+        applyResultToBoxRecord(p,result,track,-1);
+        if(cap.isShiny)applyShinyUsefulToBoxRecord(p,-1);
+    }
+    if(cap.isShiny)applyShinyTotalToBoxRecord(p,-1);
+    return result;
+}
+
 async function revokeDailyCheckIn(checkInId) {
     let logIdx = todayCheckIns.findIndex(item => item.id === checkInId);
     if (logIdx === -1) return;
@@ -16027,15 +15996,7 @@ async function revokeDailyCheckIn(checkInId) {
         // 核心回滚防呆：避免数量减到负数
         if (p.count > 0) p.count -= 1;
         
-        if (item.result !== 'none') {
-            if (item.track) { // 双轨食材宠回滚
-                let t = item.track;
-                if (p[`${item.result}Count_${t}`] > 0) p[`${item.result}Count_${t}`] -= 1;
-                recalcFoodTrackTotals(p);
-            } else { // 常规宠回滚
-                if (p[`${item.result}Count`] > 0) p[`${item.result}Count`] -= 1;
-            }
-        }
+        removeCapturedOutcome(p,item);
         
         // 如果 count 减到 0 了，说明是今天新开的格子，直接把整条记录注销掉
         if (p.count === 0) {
@@ -22446,6 +22407,7 @@ function renderGraduationDexBoxGrid(items) {
             <span class="block mt-1 text-[11px] sm:text-xs font-black text-slate-800 truncate">${escapeHtml(displayNickname || speciesName)}</span>
             ${nicknameDiffers ? `<span class="block text-[9px] text-slate-400 font-bold truncate">${escapeHtml(speciesName)}</span>` : `<span class="block text-[9px] text-slate-400 font-bold">${targetLevel > trainingLevel && targetLevel > 0 ? `目标 Lv.${targetLevel}` : '点击查看档案'}</span>`}
             <span class="inline-flex mt-1.5 px-2 py-0.5 rounded-full border text-[8px] sm:text-[9px] font-black ${theme.badge}">${getGraduationDexEntryResultName(item, cur)}</span>
+            ${FishPanels.entry(item,true)}
         </button>`;
     }).join('');
 }
@@ -22475,8 +22437,8 @@ function openGraduationDexBoxDetail(id) {
     const mainSkillLevel = Math.max(1, Math.min(8, Math.floor(Number(cur.mainSkillLevel) || 1)));
     const mainSkillInfo = typeof getWeeklyCookingMainSkillInfo === 'function' ? getWeeklyCookingMainSkillInfo(speciesName) : { label: '资料待补全' };
     const sourceText = item.source === 'daily' ? '每日打卡自动归档' : (item.source === 'worker' ? '打工个体补录' : (item.source === 'future' ? '未来可期个体补录' : '手动补录'));
-    const skillChips = ['sub1', 'sub2', 'sub3', 'sub4', 'sub5'].map((slot, index) => `<span class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-600">Lv.${[10,25,50,75,100][index]} ${getSubskillDisplayName(cur.subskills?.[slot])}</span>`).join('');
-    const capSkillChips = ['sub1', 'sub2', 'sub3', 'sub4', 'sub5'].map((slot, index) => `<span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[9px] font-bold text-slate-500">Lv.${[10,25,50,75,100][index]} ${getSubskillDisplayName(cap.subskills?.[slot])}</span>`).join('');
+    const skillChips = ['sub1', 'sub2', 'sub3', 'sub4', 'sub5'].map((slot, index) => `<span class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-600">${['Lv.10','Lv.25','Lv.50','Lv.70','第5格'][index]} ${getSubskillDisplayName(cur.subskills?.[slot])}</span>`).join('');
+    const capSkillChips = ['sub1', 'sub2', 'sub3', 'sub4', 'sub5'].map((slot, index) => `<span class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[9px] font-bold text-slate-500">${['Lv.10','Lv.25','Lv.50','Lv.70','第5格'][index]} ${getSubskillDisplayName(cap.subskills?.[slot])}</span>`).join('');
 
     closeGraduationDexBoxDetail();
     const modal = document.createElement('div');
@@ -22496,6 +22458,7 @@ function openGraduationDexBoxDetail(id) {
                         ${shiny ? `<span class="px-2 py-0.5 rounded-full bg-yellow-300 text-yellow-900 text-[9px] font-black"><i class="fa-solid fa-sparkles"></i> 闪光</span>` : ''}
                     </div>
                     <h3 class="text-xl sm:text-2xl font-black text-slate-900 truncate">${escapeHtml(displayNickname)}</h3>
+                    ${FishPanels.entry(item)}
                     <p class="text-xs font-bold text-slate-500 mt-0.5">${escapeHtml(speciesName)}${trainingLevel > 0 ? ` · Lv.${trainingLevel}` : ''}</p>
                     ${targetLevel > trainingLevel && targetLevel > 0 ? `<p class="text-[10px] font-black text-emerald-600 mt-1">培养目标 Lv.${targetLevel}</p>` : ''}
                 </div>
@@ -22557,6 +22520,7 @@ function renderGraduationDexModalShell() {
             </div>
 
             <div class="flex flex-wrap gap-2">
+                <button type="button" class="pa-btn pa-primary" onclick="FishPanels.open()">个体评价 · 核对</button>
                 <button onclick="openSingleTrainingCalculatorModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs px-4 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
                     <i class="fa-solid fa-candy-cane"></i> 培养计算器
                 </button>
@@ -22576,10 +22540,9 @@ function renderGraduationDexModalShell() {
             <input id="graduation-dex-search" oninput="renderGraduationDexList()" placeholder="检索当前名 / 捕捉名 / 毕业类型 / 食材形态 / 副技能..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-xs font-bold focus:outline-none focus:border-slate-400">
             <select id="graduation-dex-filter" onchange="renderGraduationDexList()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none">
                 <option value="all">全部出货</option>
+                <option value="auto">自动模糊</option>
                 <option value="tied">和解</option>
                 <option value="grad">毕业</option>
-                <option value="bigGrad">大毕业</option>
-                <option value="goldGrad">金帮毕业</option>
                 <option value="worker">打工</option>
                 <option value="future">未来可期</option>
             </select>
@@ -22614,6 +22577,7 @@ function renderGraduationDexList() {
 
     const query = (document.getElementById('graduation-dex-search')?.value || '').trim().toLowerCase();
     const filter = document.getElementById('graduation-dex-filter')?.value || 'all';
+    const autoCards = window.FishPanels?.placeholders(query, filter) || '';
 
     let items = graduationDex.filter(item => {
         const cap = getGraduationCapture(item);
@@ -22621,7 +22585,7 @@ function renderGraduationDexList() {
 
         if (filter === 'worker' && !isWorkerGraduationEntry(item)) return false;
         if (filter === 'future' && !isFuturePotentialGraduationEntry(item)) return false;
-        if (!['all', 'worker', 'future'].includes(filter) && (isTrainingOnlyGraduationEntry(item) || cur.result !== filter)) return false;
+        if (!['all', 'worker', 'future'].includes(filter) && (isTrainingOnlyGraduationEntry(item) || boxTier(cap.result) !== filter)) return false;
 
         const displayNickname = getGraduationDexNickname(item);
         const curNatureName = ALL_AUDIT_NATURES[cur.nature]?.name || '无性格修正';
@@ -22660,7 +22624,7 @@ function renderGraduationDexList() {
         return !query || haystack.includes(query);
     });
 
-    if (items.length === 0) {
+    if (items.length === 0 && !autoCards) {
         list.className = 'overflow-y-auto pr-1';
         list.innerHTML = `
         <div class="text-center py-10 text-slate-400 text-xs font-bold bg-slate-50 rounded-2xl border border-dashed border-slate-200">
@@ -22671,13 +22635,13 @@ function renderGraduationDexList() {
 
     if (graduationDexViewMode === 'box') {
         list.className = 'graduation-dex-box-grid overflow-y-auto pr-1 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3 content-start';
-        list.innerHTML = renderGraduationDexBoxGrid(items);
+        list.innerHTML = renderGraduationDexBoxGrid(items) + autoCards;
         return;
     }
 
     list.className = 'overflow-y-auto pr-1 flex flex-col gap-3';
 
-    list.innerHTML = items.map(item => {
+    list.innerHTML = autoCards + items.map(item => {
         const cap = getGraduationCapture(item);
         const cur = getGraduationCurrent(item);
 
@@ -22713,15 +22677,15 @@ function renderGraduationDexList() {
             : '尚未录入等级经验';
 
         const skillChips = ['sub1', 'sub2', 'sub3', 'sub4', 'sub5'].map((slot, idx) => {
-            const lv = [10, 25, 50, 75, 100][idx];
+            const lv = ['Lv.10','Lv.25','Lv.50','Lv.70','第5格'][idx];
             const name = getSubskillDisplayName(cur.subskills?.[slot]);
-            return `<span class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-[10px] font-bold text-slate-600">Lv.${lv} ${name}</span>`;
+            return `<span class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-[10px] font-bold text-slate-600">${lv} ${name}</span>`;
         }).join('');
 
         const capSkillChips = ['sub1', 'sub2', 'sub3', 'sub4', 'sub5'].map((slot, idx) => {
-            const lv = [10, 25, 50, 75, 100][idx];
+            const lv = ['Lv.10','Lv.25','Lv.50','Lv.70','第5格'][idx];
             const name = getSubskillDisplayName(cap.subskills?.[slot]);
-            return `<span class="bg-slate-50 border border-slate-200 rounded-md px-1.5 py-0.5 text-[9px] font-bold text-slate-500">Lv.${lv} ${name}</span>`;
+            return `<span class="bg-slate-50 border border-slate-200 rounded-md px-1.5 py-0.5 text-[9px] font-bold text-slate-500">${lv} ${name}</span>`;
         }).join('');
 
         const currentNameText = cur.name || cap.name || '未知';
@@ -22732,7 +22696,8 @@ function renderGraduationDexList() {
             <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
                 <div class="flex-1">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-sm font-black text-slate-800">${displayNickname}</span>
+                        <span class="text-sm font-black text-slate-800">${escapeHtml(displayNickname)}</span>
+                        ${FishPanels.entry(item)}
                         <span class="px-2 py-0.5 rounded-lg border text-[10px] font-black ${resultClass}">
                             ${getGraduationDexEntryResultName(item, cur)}
                         </span>
@@ -22930,7 +22895,7 @@ function openGraduationBackfillModal(prefill = null) {
     window.currentSystemRecommendValue = 'grad';
 
     const resultEl = document.getElementById('checkin-result');
-    if (resultEl) resultEl.value = prefill?.result || 'grad';
+    if (resultEl) resultEl.value = boxTier(prefill?.result) || 'grad';
 
     ensureGraduationNicknameInput(prefill?.nickname || '');
 
@@ -22947,7 +22912,7 @@ function openGraduationBackfillModal(prefill = null) {
         // 预填宝可梦名后，刷新推荐面板和双轨食材轨道显隐
         triggerLivePanelAudit();
         window.userManuallyOverrodeResult = true;
-        if (resultEl) resultEl.value = prefill.result || 'grad';
+        if (resultEl) resultEl.value = boxTier(prefill.result) || 'grad';
         toggleCheckInFoodTrack();
     }
 
@@ -22976,7 +22941,7 @@ function openWorkerBackfillModal() {
     window.currentSystemRecommendValue = 'none';
     const resultEl = document.getElementById('checkin-result');
     if (resultEl) {
-        resultEl.value = 'none';
+        resultEl.value = 'worker';
         resultEl.disabled = true;
         resultEl.classList.add('opacity-60', 'cursor-not-allowed');
     }
@@ -23041,7 +23006,8 @@ function readCurrentCheckInPanelState() {
         session: normalizeSleepResearchSessionValue(sessionSelect ? sessionSelect.value : '一觉'),
         name: standardName,
         nickname: nicknameInput ? nicknameInput.value.trim() : '',
-        result: resultSelect ? resultSelect.value : 'grad',
+        result: resultSelect?.value==='worker'?'none':(resultSelect?.value||'none'),
+        isWorker: resultSelect?.value==='worker',
         lockMode: lockInput ? lockInput.value : 'two',
         track: trackMode,
         subskills: JSON.parse(JSON.stringify(Object.assign(
@@ -23259,7 +23225,7 @@ function openEditGraduationDexModal(id, mode = 'current') {
     const desc = title ? title.closest('.text-center')?.querySelector('p') : null;
     if (desc) {
         desc.textContent = mode === 'capture'
-            ? '这里修改的是出货库里的原始捕捉档案。为了避免误改大仓，本操作不会自动重算历史抽卡库或 Box。'
+            ? '以捕捉档案为准。已关联的个体修改归档或闪光时，将在确认后同步大仓；不改写原流水。'
             : '当前状态可以从同一进化链快速选择当前形态，也可修改名字、爱称及合法的 S→M 副技能升级；捕捉档案不会改变。';
     }
 
@@ -23312,7 +23278,7 @@ function openEditGraduationDexModal(id, mode = 'current') {
     if (slot3El) slot3El.value = combo[2] || 'B';
     updateCheckInIngredientSummary();
 
-    if (resultEl) resultEl.value = state.result || 'grad';
+    if (resultEl) resultEl.value = item.isWorker?'worker':item.isFuturePotential?'none':boxTier(state.result)||'grad';
     if (trackEl && state.track) trackEl.value = state.track;
     const shinyEl = document.getElementById('checkin-shiny');
     if (shinyEl) shinyEl.checked = !!state.isShiny;
@@ -23323,10 +23289,11 @@ function openEditGraduationDexModal(id, mode = 'current') {
 
     window.userManuallyOverrodeResult = true;
     window.userManuallyOverrodeFoodTrack = true;
-    if (resultEl) resultEl.value = state.result || 'grad';
+    if (resultEl) resultEl.value = item.isWorker?'worker':item.isFuturePotential?'none':boxTier(state.result)||'grad';
     if (trackEl && state.track) trackEl.value = state.track;
     toggleCheckInFoodTrack();
     if (mode === 'current') applyCurrentStateEditRestrictions(item);
+    if(resultEl && (mode==='current'||item.isFuturePotential)) resultEl.disabled=true;
 
     const submitBtn = modal.querySelector('[data-submit-daily-checkin="1"]') || modal.querySelector('button[onclick="submitDailyCheckIn(event)"]') || modal.querySelector('button[onclick="submitDailyCheckIn()"]');
     if (submitBtn) {
@@ -23373,7 +23340,7 @@ function reconcileCurrentStateWithCapture(captureState, proposedCurrent = {}) {
     return Object.assign({}, cap, {
         name: proposedCurrent.name || cap.name,
         nickname: proposedCurrent.nickname || cap.nickname || proposedCurrent.name || cap.name,
-        result: proposedCurrent.result || cap.result,
+        result: cap.result || proposedCurrent.result,
         subskills: reconcileCurrentSubskillsWithCapture(cap.subskills, proposedCurrent.subskills),
         note: proposedCurrent.note || '',
         trainingLevel: proposedCurrent.trainingLevel ?? null,
@@ -23425,19 +23392,44 @@ function submitEditGraduationDexEntry(id, mode = 'current') {
         return;
     }
 
-    if (!isTrainingOnlyGraduationEntry(item) && !isGraduationResult(state.result)) {
-        alert("出货库可收录【和解 / 毕业 / 大毕业 / 金帮毕业】个体。");
-        return;
-    }
-    if (isTrainingOnlyGraduationEntry(item)) state.result = 'none';
-
-    if (mode === 'capture') {
-        const ok = confirm("你正在修改【捕捉时状态】。这不会自动重算历史抽卡库或 Box，只会修改出货库中的原始档案。确定保存吗？");
-        if (!ok) return;
-
+    let boxChanged=false;
+    const prev=getGraduationCapture(item);
+    if(mode==='current'||item.isFuturePotential)state.result=prev.result;
+    if(mode==='capture'){
+        if(item.isFuturePotential)state.isWorker=false;
+        if(!item.isFuturePotential&&!state.isWorker&&!isGraduationResult(state.result)){
+            alert('请选择和解、毕业或打工。');return;
+        }
+        if(state.result==='grad'&&boxTier(prev.result)==='grad')state.result=prev.result;
+        const name=getGraduationAuditSpeciesKey(prev.name);
+        const row=FishPanels.makeIndex().get(name);
+        const p=row?.box,slot=row?.slots.find(s=>s.doc===item);
+        const wasWorker=isWorkerGraduationEntry(item);
+        const knownWorker=wasWorker&&item.sourceId!=null&&row?.logs.some(l=>String(l.id)===String(item.sourceId));
+        const oldTrack=isFoodPokemonName(name)?prev.track||getFoodTrackForNameAndCombo(name,prev.foodCombo):null;
+        const changed=boxTier(prev.result)!==boxTier(state.result)||!!prev.isShiny!==!!state.isShiny||oldTrack!==(state.track||null);
+        const sync=changed&&p&&getGraduationAuditSpeciesKey(state.name)===name&&(knownWorker||slot&&!slot.pooled&&(!oldTrack||p[getFoodTrackCountKey(slot.result,oldTrack)]>0));
+        if(!confirm('保存捕捉时档案？'+(sync?'将同步这只的归档和闪光统计，捕捉总数不变。':'不改动大仓汇总。')+'保留原始流水。'))return;
+        if(sync){
+            if(boxTier(prev.result)!==boxTier(state.result)||oldTrack!==(state.track||null)){
+                if(slot)applyResultToBoxRecord(p,slot.result,oldTrack,-1);
+                applyResultToBoxRecord(p,state.result,state.track,1);
+            }
+            // 大仓可能已手动校正。若本次刚好补上已统计的闪光，不要把同一只算两遍。
+            const before=row.slots.filter(s=>s.doc?.capture.isShiny).length;
+            const delta=Number(!!state.isShiny&&isGraduationResult(state.result))-Number(!!prev.isShiny&&!!slot);
+            const alreadyCounted=delta!==0&&before+delta===Number(p.shinyUsefulCount||0);
+            if(!alreadyCounted)applyShinyUsefulToBoxRecord(p,delta);
+            if(!alreadyCounted)applyShinyTotalToBoxRecord(p,Number(!!state.isShiny)-Number(!!prev.isShiny));
+            boxChanged=true;
+        }
+        item.isWorker=!!state.isWorker;
+        if(wasWorker&&!item.isWorker&&item.source==='worker')item.source='manual';
         item.capture = cloneGraduationPanelState(state);
+        window.FishPanels?.promote(item);
         item.captureUpdatedAt = new Date().toISOString();
         item.current = reconcileCurrentStateWithCapture(item.capture, item.current || state);
+        item.current.result=state.result;
         setGraduationDexNickname(item, state.nickname || item.nickname || item.current.name || state.name);
     } else {
         const cap = getGraduationCapture(item);
@@ -23468,7 +23460,7 @@ function submitEditGraduationDexEntry(id, mode = 'current') {
         renderGraduationDexList();
     }
 
-    updateBoxUI(false);
+    updateBoxUI(boxChanged);
     showToast(mode === 'capture' ? "已保存捕捉时状态" : "已保存当前养成状态（已自动锁定不可变字段）");
 }
 
@@ -23667,6 +23659,7 @@ function getDrySpellGraduationDexCandidates(definition = 'gradPlus') {
             const cur = getGraduationCurrent(item);
             const result = cap.result || cur.result || 'grad';
             if (!isDrySpellGraduationResult(result, definition)) return null;
+            if (item.appraisal && !cap.date) return null;
 
             let date = normalizeSleepResearchDateValue(cap.date || cur.date || '');
             if (!date && item.createdAt) {
@@ -24757,7 +24750,11 @@ function openEditHistoryLogModal(logId) {
         item = todayCheckIns.find(log => String(log.id) === String(logId));
     }
     if (!item) return;
-
+    // 编辑旧流水时优先加载同编号、已修正的捕捉快照，避免一次保存又覆盖回旧面板。
+    const linkedDoc=graduationDex.find(d=>String(d.sourceId)===String(logId));
+    if(linkedDoc&&getGraduationAuditSpeciesKey(linkedDoc.capture.name)===getGraduationAuditSpeciesKey(item.name)){
+        item={...item,...linkedDoc.capture,date:item.date,session:item.session,isWorker:!!linkedDoc.isWorker};
+    }
     // 直接复用新版每日打卡面板，避免历史编辑还停留在旧 UI
     openSingleDailyCheckInModal();
 
@@ -24811,7 +24808,7 @@ function openEditHistoryLogModal(logId) {
     if (slot3El) slot3El.value = combo[2] || 'B';
     updateCheckInIngredientSummary();
 
-    if (resultEl) resultEl.value = item.result || 'none';
+    if (resultEl) resultEl.value = item.isWorker?'worker':boxTier(item.result)||'none';
     if (trackEl && item.track) trackEl.value = item.track;
     const shinyEl = document.getElementById('checkin-shiny');
     if (shinyEl) shinyEl.checked = !!item.isShiny;
@@ -24822,7 +24819,7 @@ function openEditHistoryLogModal(logId) {
 
     // triggerLivePanelAudit 会根据系统推荐改 result，所以这里再强制还原旧记录原本盖章
     window.userManuallyOverrodeResult = true;
-    if (resultEl) resultEl.value = item.result || 'none';
+    if (resultEl) resultEl.value = item.isWorker?'worker':boxTier(item.result)||'none';
     if (trackEl && item.track) trackEl.value = item.track;
     toggleCheckInFoodTrack();
 
@@ -24849,7 +24846,8 @@ async function submitEditHistoryLog(logId) {
 
     let rawName = nameInput.value.trim();
     let lockMode = lockInput.value;
-    let result = resultSelect.value;
+    const isWorker=resultSelect.value==='worker';
+    let result=isWorker?'none':resultSelect.value;
     let isShiny = !!document.getElementById('checkin-shiny')?.checked;
 
     const natureSelect = document.getElementById('checkin-nature');
@@ -24882,16 +24880,8 @@ async function submitEditHistoryLog(logId) {
     let oldBoxIdx = findCompatiblePokemonBoxIndex(oldItem.name);
     if (oldBoxIdx > -1) {
         let p = playerBox[oldBoxIdx]; if (p.count > 0) p.count -= 1;
-        if (oldItem.isShiny) applyShinyTotalToBoxRecord(p, -1);
-        if (oldItem.result !== 'none') {
-            if (oldItem.isShiny) applyShinyUsefulToBoxRecord(p, -1);
-            if (oldItem.track) {
-                let t = oldItem.track; if (p[`${oldItem.result}Count_${t}`] > 0) p[`${oldItem.result}Count_${t}`] -= 1;
-                recalcFoodTrackTotals(p);
-            } else {
-                if (p[`${oldItem.result}Count`] > 0) p[`${oldItem.result}Count`] -= 1;
-            }
-        }
+        const original=removeCapturedOutcome(p,oldItem);
+        if(result==='grad'&&boxTier(original)==='grad'&&standardName===oldItem.name)result=original;
         if (p.count === 0) playerBox.splice(oldBoxIdx, 1);
     }
     
@@ -24919,6 +24909,7 @@ async function submitEditHistoryLog(logId) {
     oldItem.name = standardName;
     oldItem.lockMode = lockMode;
     oldItem.result = result;
+    oldItem.isWorker=isWorker;
     oldItem.track = trackMode;
     oldItem.date = dateInput.value;
     oldItem.session = sessionSelect.value;
@@ -24944,6 +24935,7 @@ async function submitEditHistoryLog(logId) {
         todayItem.name = standardName;
         todayItem.lockMode = lockMode;
         todayItem.result = result;
+        todayItem.isWorker=isWorker;
         todayItem.track = trackMode;
         todayItem.date = dateInput.value;
         todayItem.session = sessionSelect.value;
@@ -25061,7 +25053,7 @@ const SUBSKILL_PICKER_ROWS = [
     { title: '食材几率提升', keys: ['ifm', 'ifs'] },
     { title: '持有上限提升', keys: ['invl', 'invm', 'invs'] }
 ];
-const SUBSKILL_SLOT_LABELS = { sub1: 'Lv.10', sub2: 'Lv.25', sub3: 'Lv.50', sub4: 'Lv.70', sub5: 'Lv.80' };
+const SUBSKILL_SLOT_LABELS = { sub1: 'Lv.10', sub2: 'Lv.25', sub3: 'Lv.50', sub4: 'Lv.70', sub5: '第5格' };
 window.subskillPickerUiContext = null;
 
 function getSubskillToneClasses(key, selected = false, muted = false) {
@@ -25747,58 +25739,19 @@ function runEspeonPanelAudit(subskillsObj = {}, natureKey = 'blank') {
     };
 }
 
-function updateCheckInResultOptionsForName(name) {
-    const select = document.getElementById('checkin-result');
-    if (!select) return;
-    const oldVal = select.value || 'none';
-    const standardName = normalizeStandardName(name || document.getElementById('checkin-name')?.value?.trim() || '');
-    if (isLatiCustomScoringName(standardName)) {
-        const label = getLatiCustomLabel(standardName);
-        const suffix = isLatiosCustomScoringName(standardName) ? 'Rank≤53/42/26' : '双标准并集';
-        select.innerHTML = `
-            <option value="none" class="text-slate-400 font-bold">❌ 没货/白条</option>
-            <option value="tied" class="text-amber-400 font-bold">🔸 和解（${label} ${suffix}）</option>
-            <option value="grad" class="text-emerald-400 font-bold">🟩 毕业（${label} ${suffix}）</option>
-            <option value="bigGrad" class="text-purple-400 font-bold">🔮 大毕业（${label} ${suffix}）</option>`;
-        select.value = ['none','tied','grad','bigGrad'].includes(oldVal) ? oldVal : 'none';
-        return;
-    }
-    if (isSpecialStandardDowngradeName(standardName)) {
-        select.innerHTML = `
-            <option value="none" class="text-slate-400 font-bold">❌ 没货/白条</option>
-            <option value="grad" class="text-emerald-400 font-bold">🟩 毕业（特异放宽标准）</option>
-            <option value="bigGrad" class="text-purple-400 font-bold">🔮 大毕业（特异放宽标准）</option>
-            <option value="goldGrad" class="text-red-400 font-bold">👑 金帮毕业（特异放宽标准）</option>`;
-        select.value = ['none','grad','bigGrad','goldGrad'].includes(oldVal) ? oldVal : 'none';
-        return;
-    }
-    if (isEeveeFamilyName(standardName)) {
-        const familyHint = isEeveeBaseScoringName(standardName) ? '伊布专用' : (isEspeonScoringName(standardName) ? '太阳伊布专用' : (isEeveeNormalSkillEvolutionName(standardName) ? '普通技能型' : '玩家自定义'));
-        select.innerHTML = `
-            <option value="none" class="text-slate-400 font-bold">❌ 没货/白条</option>
-            <option value="tied" class="text-amber-400 font-bold">🔸 和解（${familyHint}）</option>
-            <option value="grad" class="text-emerald-400 font-bold">🟩 毕业（${familyHint}）</option>
-            <option value="bigGrad" class="text-purple-400 font-bold">🔮 大毕业（${familyHint}）</option>
-            <option value="goldGrad" class="text-red-400 font-bold">👑 金帮毕业（${familyHint}）</option>`;
-        select.value = ['none','tied','grad','bigGrad','goldGrad'].includes(oldVal) ? oldVal : 'none';
-        return;
-    }
-    if (isSpecialSkillPokemonName(standardName)) {
-        select.innerHTML = `
-            <option value="none" class="text-slate-400 font-bold">❌ 没货/白条</option>
-            <option value="tied" class="text-amber-400 font-bold">🔸 和解（特殊技能暂定）</option>
-            <option value="grad" class="text-emerald-400 font-bold">🟩 毕业（特殊技能暂定）</option>
-            <option value="goldGrad" class="text-red-400 font-bold">👑 金帮毕业（特殊技能暂定）</option>`;
-        select.value = ['none','tied','grad','goldGrad'].includes(oldVal) ? oldVal : 'none';
-        return;
-    }
-    select.innerHTML = `
-        <option value="none" class="text-slate-400 font-bold">❌ 没货/白条 (给大盘做慈善)</option>
-        <option value="tied" class="text-amber-400 font-bold">🔸 和解 (能当个过渡帮手)</option>
-        <option value="grad" class="text-emerald-400 font-bold">🟩 毕业 (核心功能完全解锁)</option>
-        <option value="bigGrad" class="text-purple-400 font-bold">🔮 大毕业 (双技能正性格神兵)</option>
-        <option value="goldGrad" class="text-red-400 font-bold">👑 金帮毕业 (自带光环图腾)</option>`;
-    select.value = ['none','tied','grad','bigGrad','goldGrad'].includes(oldVal) ? oldVal : 'none';
+function boxTier(value){
+    return value==='goldGrad'||value==='bigGrad'?'grad':value;
+}
+function updateCheckInResultOptionsForName(){
+    const select=document.getElementById('checkin-result');
+    if(!select)return;
+    const modal=document.getElementById('daily-checkin-modal');
+    const editing=(modal?.dataset.editGraduationDexId||modal?.dataset.mode==='graduationBackfill')&&!modal?.dataset.futurePotentialBackfill;
+    const modes=editing?['tied','grad','worker']:['none','tied','grad','worker'];
+    const old=boxTier(select.value);
+    const labels={none:'没货',tied:'和解',grad:'毕业',worker:'打工 · 单独归档，不计出货'};
+    select.replaceChildren(...modes.map(k=>new Option(labels[k],k)));
+    select.value=modes.includes(old)?old:modes[0];
 }
 
 // 🚀 核心对齐：在这里完美、完备、干净地写入你的智能大算盘定义！
@@ -25825,217 +25778,7 @@ function triggerLivePanelAudit() {
     if (!dict) {
         auditBox.innerHTML = `<p class="text-center py-2 text-[11px] text-slate-400 font-medium">请输入品类激活实时算盘...</p>`; return;
     }
-
-    let natureKey = document.getElementById('checkin-nature').value;
-
-    if (isSpecialStandardDowngradeName(standardName)) {
-        const report = runPanelAuditMath('skill', standardName, window.checkinSubskills, natureKey, 'ABB');
-        const mappedResult = mapOrdinaryResultToSpecialDowngradeResult(report.recommendValue);
-        const mappedFutureResult = mapOrdinaryResultToSpecialDowngradeResult(report.futureRecommendValue);
-        auditBox.innerHTML = `
-        <div class="bg-amber-50/70 p-3 rounded-2xl border border-amber-200/80 text-[11px] space-y-2 text-amber-950 font-medium">
-            <div class="flex items-center justify-between gap-2 border-b border-amber-100 pb-2">
-                <span class="font-black text-amber-700"><i class="fa-solid fa-wand-magic-sparkles"></i> ${standardName}特异放宽标准速查</span>
-                <span class="font-mono font-black text-amber-700 bg-white border border-amber-100 px-2 py-0.5 rounded-lg">效率 ${report.effCurrent.toFixed(3)}</span>
-            </div>
-            <div class="flex items-center justify-between bg-white/80 border border-amber-100 rounded-xl px-3 py-2">
-                <span class="text-slate-500 font-bold">系统参考档</span>
-                <span class="font-black text-amber-700">${getSpecialDowngradeDisplayLabel(mappedResult)}</span>
-            </div>
-            <div class="flex items-center justify-between bg-white/60 border border-amber-100 rounded-xl px-3 py-2">
-                <span class="text-slate-500 font-bold">未来期参考档</span>
-                <span class="font-black text-amber-700">${getSpecialDowngradeDisplayLabel(mappedFutureResult)}</span>
-            </div>
-        </div>`;
-        window.currentSystemRecommendValue = mappedResult;
-        if (!window.userManuallyOverrodeResult) {
-            const resSelect = document.getElementById('checkin-result');
-            if (resSelect) {
-                resSelect.value = mappedResult;
-                toggleCheckInFoodTrack();
-            }
-        }
-        return;
-    }
-
-    if (isLatiosCustomScoringName(standardName)) {
-        const latiosReport = runLatiosPanelAudit(window.checkinSubskills, natureKey);
-        const rankText = latiosReport.rank ? `Rank ${latiosReport.rank}` : 'Rank 53 外';
-        const lineText = latiosReport.label;
-        auditBox.innerHTML = `
-        <div class="bg-cyan-50/70 p-3 rounded-2xl border border-cyan-200/80 text-[11px] space-y-2 text-cyan-950 font-medium">
-            <div class="flex items-center justify-between gap-2 border-b border-cyan-100 pb-2">
-                <span class="font-black text-cyan-700"><i class="fa-solid fa-dragon"></i> 拉帝欧斯专用词条速查</span>
-                <span class="font-mono font-black text-cyan-700 bg-white border border-cyan-100 px-2 py-0.5 rounded-lg">${rankText}</span>
-            </div>
-            <div class="leading-relaxed">
-                当前命中：<span class="font-black text-slate-900 bg-white px-1.5 py-0.5 rounded border border-cyan-100">${latiosReport.comboLabel}</span>
-            </div>
-            <div class="flex items-center justify-between bg-white/80 border border-cyan-100 rounded-xl px-3 py-2">
-                <span class="text-slate-500 font-bold">系统参考档</span>
-                <span class="font-black text-cyan-700">${lineText}</span>
-            </div>
-            <div class="text-[10px] text-cyan-700/80 font-bold">线定义：Rank≤53 和解；Rank≤42 毕业；Rank≤26 大毕业；拉帝欧斯不设置金帮毕业线。</div>
-        </div>`;
-        window.currentSystemRecommendValue = latiosReport.line;
-        if (!window.userManuallyOverrodeResult) {
-            const resSelect = document.getElementById('checkin-result');
-            if (resSelect) resSelect.value = latiosReport.line;
-        }
-        return;
-    }
-
-    if (isLatiasCustomScoringName(standardName)) {
-        const latiasReport = runLatiasPanelAudit(window.checkinSubskills, natureKey);
-        const lineText = latiasReport.label;
-        const sourceHTML = latiasReport.hitSources.map(src => `<li>${src}</li>`).join('');
-        auditBox.innerHTML = `
-        <div class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200/80 text-[11px] space-y-2 text-indigo-950 font-medium">
-            <div class="flex items-center justify-between gap-2 border-b border-indigo-100 pb-2">
-                <span class="font-black text-indigo-700"><i class="fa-solid fa-dragon"></i> 拉帝亚斯双标准速查</span>
-                <span class="font-mono font-black text-indigo-700 bg-white border border-indigo-100 px-2 py-0.5 rounded-lg">不显示 Rank</span>
-            </div>
-            <div class="leading-relaxed">
-                判定来源：
-                <ul class="list-disc pl-5 mt-1 text-slate-700 font-bold space-y-0.5">${sourceHTML}</ul>
-            </div>
-            <div class="flex items-center justify-between bg-white/80 border border-indigo-100 rounded-xl px-3 py-2">
-                <span class="text-slate-500 font-bold">系统参考档</span>
-                <span class="font-black text-indigo-700">${lineText}</span>
-            </div>
-            <div class="text-[10px] text-indigo-700/80 font-bold">线定义：拉帝欧斯专用线或普通技能线二者满足其一即可；拉帝亚斯不设置金帮毕业线。</div>
-        </div>`;
-        window.currentSystemRecommendValue = latiasReport.line;
-        if (!window.userManuallyOverrodeResult) {
-            const resSelect = document.getElementById('checkin-result');
-            if (resSelect) resSelect.value = latiasReport.line;
-        }
-        return;
-    }
-
-    if (isEeveeBaseScoringName(standardName)) {
-        const eeveeReport = runEeveePanelAudit(window.checkinSubskills, natureKey);
-        auditBox.innerHTML = `
-        <div class="bg-purple-50/70 p-3 rounded-2xl border border-purple-200/80 text-[11px] space-y-2 text-purple-950 font-medium">
-            <div class="flex items-center justify-between gap-2 border-b border-purple-100 pb-2">
-                <span class="font-black text-purple-700"><i class="fa-solid fa-paw"></i> 伊布专用速查</span>
-                <span class="font-mono font-black text-purple-700 bg-white border border-purple-100 px-2 py-0.5 rounded-lg">专用判定</span>
-            </div>
-            <div class="flex items-center justify-between bg-white/80 border border-purple-100 rounded-xl px-3 py-2"><span class="text-slate-500 font-bold">系统参考档</span><span class="font-black text-purple-700">${eeveeReport.label}</span></div>
-        </div>`;
-        window.currentSystemRecommendValue = eeveeReport.line;
-        if (!window.userManuallyOverrodeResult) {
-            const resSelect = document.getElementById('checkin-result');
-            if (resSelect) resSelect.value = eeveeReport.line;
-        }
-        return;
-    }
-
-    if (isEspeonScoringName(standardName)) {
-        const espeonReport = runEspeonPanelAudit(window.checkinSubskills, natureKey);
-        auditBox.innerHTML = `
-        <div class="bg-violet-50/70 p-3 rounded-2xl border border-violet-200/80 text-[11px] space-y-2 text-violet-950 font-medium">
-            <div class="flex items-center justify-between gap-2 border-b border-violet-100 pb-2">
-                <span class="font-black text-violet-700"><i class="fa-solid fa-sun"></i> 太阳伊布专用速查</span>
-                <span class="font-mono font-black text-violet-700 bg-white border border-violet-100 px-2 py-0.5 rounded-lg">专用判定</span>
-            </div>
-            <div class="flex items-center justify-between bg-white/80 border border-violet-100 rounded-xl px-3 py-2"><span class="text-slate-500 font-bold">系统参考档</span><span class="font-black text-violet-700">${espeonReport.label}</span></div>
-        </div>`;
-        window.currentSystemRecommendValue = espeonReport.line;
-        if (!window.userManuallyOverrodeResult && ['none','tied','goldGrad'].includes(espeonReport.line)) {
-            const resSelect = document.getElementById('checkin-result');
-            if (resSelect) resSelect.value = espeonReport.line;
-        }
-        return;
-    }
-
-    if (isEeveeNormalSkillEvolutionName(standardName)) {
-        const report = runPanelAuditMath('skill', standardName, window.checkinSubskills, natureKey, 'ABB');
-        auditBox.innerHTML = `
-        <div class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200/80 text-[11px] space-y-2 text-indigo-950 font-medium">
-            <div class="flex items-center justify-between gap-2 border-b border-indigo-100 pb-2">
-                <span class="font-black text-indigo-700"><i class="fa-solid fa-wand-magic-sparkles"></i> ${standardName}普通技能型速查</span>
-                <span class="font-mono font-black text-indigo-700 bg-white border border-indigo-100 px-2 py-0.5 rounded-lg">效率 ${report.effCurrent.toFixed(3)}</span>
-            </div>
-            <div class="flex items-center justify-between bg-white/80 border border-indigo-100 rounded-xl px-3 py-2"><span class="text-slate-500 font-bold">系统参考档</span><span class="font-black text-indigo-700">${report.recommendLabel}</span></div>
-            <div class="text-[10px] text-indigo-700/80 font-bold">该进化型按普通技能型四线判断。</div>
-        </div>`;
-        window.currentSystemRecommendValue = report.recommendValue;
-        if (!window.userManuallyOverrodeResult) {
-            const resSelect = document.getElementById('checkin-result');
-            if (resSelect) resSelect.value = report.recommendValue;
-        }
-        return;
-    }
-
-    if (isEeveeOtherEvolutionName(standardName)) {
-        auditBox.innerHTML = `<p class="text-center py-2 text-[11px] text-slate-400 font-medium">该进化型暂不提供系统推荐档位，请根据个人用途手动选择记录档位。</p>`;
-        return;
-    }
-
-    if (dict.type === 'special_skill') {
-        auditBox.innerHTML = `<p class="text-center py-2 text-[11px] text-slate-400 font-medium">特殊技能宝暂不提供系统推荐；请按玩家自定义标准手动选择档位。</p>`; return;
-    }
-
-    let slot1 = document.getElementById('checkin-slot1') ? document.getElementById('checkin-slot1').value : 'A';
-    let slot2 = document.getElementById('checkin-slot2') ? document.getElementById('checkin-slot2').value : 'B';
-    let slot3 = document.getElementById('checkin-slot3') ? document.getElementById('checkin-slot3').value : 'B';
-    let comboStr = slot1 + slot2 + slot3;
-
-    let report = runPanelAuditMath(dict.type, standardName, window.checkinSubskills, natureKey, comboStr);
-
-    let foodModeTip = "";
-    if (dict.type === 'food') {
-        if (FOOD_MODE_BOTH.includes(standardName)) foodModeTip = "双轨型食材宠，最优产出形态为 AAA 或 ABB。";
-        else if (FOOD_MODE_ABB_ONLY.includes(standardName)) foodModeTip = "纯 ABB 型食材宠，最优产出形态仅限 ABB。";
-        else foodModeTip = "本品种在正统审计中仅认可纯净 AAA 形态。";
-    }
-
-    let evoTipHTML = "";
-    if (report.upgradedSkills.length > 0) {
-        evoTipHTML = `<div class="bg-indigo-50/70 border border-indigo-100 text-indigo-950 p-2 rounded-xl text-[10px] font-semibold flex items-center gap-1"><i class="fa-solid fa-leaf text-indigo-500"></i> <span><strong>【潜能种子代换成功】</strong>: 前三格中的 [${report.upgradedSkills.join('、')}] 算效率时已当做满级 M 加权计入！</span></div>`;
-    }
-    if (report.stuckSkills.length > 0) {
-        evoTipHTML += `<div class="bg-rose-50 border border-rose-100 text-rose-800 p-2 rounded-xl text-[10px] font-semibold flex items-center gap-1">⚠️ <span><strong>【触发卡M锁死】</strong>: 全盘格子里自带了同系高级 M 技能，导致早期的 [${report.stuckSkills.join('、')}] 潜能封顶，无法升级。</span></div>`;
-    }
-
-    let workerBlock = "";
-    if (report.workerQualified) {
-        workerBlock = `
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 font-medium leading-normal animate-fadeIn">
-            <i class="fa-solid fa-bolt text-amber-500 mr-0.5"></i> <strong>【30级特批打工仔】</strong>：该胚子因后期食材变轨长线不合格。但前两期即战力稳稳通过了正式毕业线！建议卡在30级白嫖前二技，可以手动将最下方判定修改为 <strong>[毕业]</strong> 入大仓！
-        </div>`;
-    }
-
-    auditBox.innerHTML = `
-    <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200/80 text-[11px] space-y-2 text-slate-700 font-medium">
-        <div class="grid grid-cols-2 gap-2 border-b border-dashed border-slate-200 pb-2">
-            <div>⚡ <strong>当前实际效率 (前三)</strong>: <span class="font-mono font-black text-indigo-600 bg-white px-1.5 py-0.5 rounded shadow-2xs text-xs">${report.effCurrent.toFixed(3)}</span></div>
-            <div>🌌 <strong>未来可期潜力 (前四)</strong>: <span class="font-mono font-black text-purple-600 bg-white px-1.5 py-0.5 rounded shadow-2xs text-xs">${report.effFuture.toFixed(3)}</span></div>
-        </div>
-        ${foodModeTip ? `<div class="text-slate-500 font-semibold leading-tight">${foodModeTip} <span class="text-slate-900 font-black bg-white px-1 py-0.2 rounded border border-slate-100">形式: ${comboStr}</span></div>` : ''}
-        ${workerBlock} ${evoTipHTML}
-        
-        <div class="text-[10px] text-slate-400 font-bold flex flex-col gap-1.5 mt-1 border-t border-slate-200/60 pt-2 bg-slate-100/40 p-2 rounded-xl">
-            <div class="flex items-center justify-between">
-                <span class="flex items-center gap-1 text-slate-500"><i class="fa-solid fa-robot text-indigo-500"></i> 🤖 当前算法参考档 (50级)</span>
-                <span class="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-100/60 px-2 py-0.5 rounded font-black">${report.recommendLabel}</span>
-            </div>
-            <div class="flex items-center justify-between">
-                <span class="flex items-center gap-1 text-slate-500"><i class="fa-solid fa-chart-line text-purple-500 animate-pulse"></i> 🔮 未来期参考档 (75级面板)</span>
-                <span class="text-[11px] text-purple-700 bg-purple-50 border border-purple-100/60 px-2 py-0.5 rounded font-black">${report.futureRecommendLabel}</span>
-            </div>
-        </div>
-    </div>`;
-
-    window.currentSystemRecommendValue = report.recommendValue;
-
-    if (!window.userManuallyOverrodeResult) {
-        const resSelect = document.getElementById('checkin-result');
-        if (resSelect) {
-            resSelect.value = report.recommendValue; toggleCheckInFoodTrack();
-        }
-    }
+    FishPanels.live(standardName,auditBox);
 }
 
 const ALL_AUDIT_NATURES = {
@@ -26379,7 +26122,7 @@ function syncToSystemRecommendation(e) {
     if(e) e.preventDefault(); window.userManuallyOverrodeResult = false;
     const resSelect = document.getElementById('checkin-result');
     if (resSelect && window.currentSystemRecommendValue) {
-        resSelect.value = window.currentSystemRecommendValue; toggleCheckInFoodTrack(); showToast("已成功同步回系统客观推荐值！");
+        resSelect.value = window.currentSystemRecommendValue; toggleCheckInFoodTrack(); syncQuickDailyCheckInResultFromSelect(); showToast("已成功同步回系统客观推荐值！");
     }
 }
 
@@ -26756,6 +26499,7 @@ function stableReadDailyCheckInStateV22() {
 }
 
 function stableWriteDailyCheckInV22(state, modalContext) {
+    if(state.isWorker||state.result==='worker')state={...state,result:'none',isWorker:true};
     const standardName = pokemonDictionary[state.name] ? pokemonDictionary[state.name].standard : state.name;
     const trackMode = state.track || getCheckInTrackMode(standardName, state.foodCombo || 'ABB');
     stickyCheckInDate = state.date || getTodayLocalDateString();
@@ -26797,6 +26541,7 @@ function stableWriteDailyCheckInV22(state, modalContext) {
         sleepResearchId: sleepResearchId || null,
         name: standardName,
         result: state.result || 'none',
+        isWorker: !!state.isWorker,
         lockMode: state.lockMode || 'two',
         track: trackMode,
         subskills: JSON.parse(JSON.stringify(state.subskills || { sub1: 'none', sub2: 'none', sub3: 'none', sub4: 'none', sub5: 'none' })),
@@ -26812,10 +26557,12 @@ function stableWriteDailyCheckInV22(state, modalContext) {
     historyLogs.unshift(Object.assign({}, logEntry));
     ensureSleepResearchForExistingCaptures({ persist: false, syncCloud: false });
 
-    if (isGraduationResult(state.result)) {
+    if (state.isWorker || isGraduationResult(state.result)) {
         addGraduationDexEntry({
             source: 'daily',
             sourceId: checkInId,
+            isWorker: !!state.isWorker,
+            trainingTargetLevel: state.isWorker?30:null,
             nickname: standardName,
             date: stickyCheckInDate,
             session: stickyCheckInSession,
@@ -26936,7 +26683,7 @@ window.submitDailyCheckIn = async function submitDailyCheckInV22(event) {
 window.submitGraduationDexBackfill = function submitGraduationDexBackfillV22() {
     if (graduationBackfillSubmitting) return;
     const modal = document.getElementById('daily-checkin-modal');
-    const isWorker = modal?.dataset?.workerBackfill === '1';
+    const isWorker = modal?.dataset?.workerBackfill === '1' || document.getElementById('checkin-result')?.value==='worker';
     const isFuturePotential = modal?.dataset?.futurePotentialBackfill === '1';
     const isTrainingOnly = isWorker || isFuturePotential;
     let state;
@@ -26953,7 +26700,7 @@ window.submitGraduationDexBackfill = function submitGraduationDexBackfillV22() {
         return;
     }
     if (!isTrainingOnly && !isGraduationResult(state.result)) {
-        alert('出货库可收录【和解 / 毕业 / 大毕业 / 金帮毕业】个体，不能选择没货。');
+        alert('出货库可收录【和解 / 毕业 / 打工】个体，不能选择没货。');
         return;
     }
     if (isTrainingOnly) state.result = 'none';
@@ -36376,6 +36123,723 @@ function openSleepSplitPlannerModal() {
     document.addEventListener('click', event => {
         if (event.target?.closest?.('[onclick*="openLiveCookingPlannerModal"]')) setTimeout(patchVersion, 30);
     }, true);
+})();
+</script>
+<style>
+.pa,.pa *,.pa-ghost,.pa-audit{box-sizing:border-box}
+.pa-live{font-size:12px;line-height:1.55;color:#334155;text-align:left}
+.pa-live header{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#075e57}
+.pa-live-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+.pa-live-cols>div{display:grid;align-content:start;padding:7px 2px;text-align:center;border:1px solid #dbe5f0;background:#fff;border-radius:12px;overflow-wrap:anywhere}
+.pa-live-cols small{font-size:11px;font-variant-numeric:tabular-nums}
+.pa-live-cols strong{font-size:15px}
+.pa-live-cols .chosen{border-color:#14b8a6;background:#e3f9f1;color:#065f55}
+.pa-live footer{font-size:11px;color:#475569}
+.pa{width:min(94vw,760px);height:auto;max-height:90dvh;border:0;border-radius:24px;margin:auto;background:#f5f8fc;color:#172641;padding:0;box-shadow:0 20px 80px #11213d44;overflow:auto;overscroll-behavior:contain;font-size:14px;line-height:1.55}
+.pa::backdrop{background:#0c1f3e99;backdrop-filter:blur(4px)}
+.pa-head,.pa-row,.pa-lead,.pa-tools,.pa-result,.pa-audit{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pa-head{background:linear-gradient(120deg,#112b47,#12565e);padding:20px 24px;color:white;align-items:flex-start}
+.pa-head small{color:#93f2db;font-weight:bold;letter-spacing:1px}.pa h2{font-size:24px;font-weight:900;margin:5px 0}.pa p{font-size:12px;margin:4px 0;color:#586b85}.pa-head p{color:#d1e8ec}
+.pa-btn,.pa-audit,.pa-ghost{cursor:pointer;border-radius:12px;border:1px solid #cfdfed;background:white;color:#155873;padding:9px 13px;font-size:13px;font-weight:750;line-height:1.45}
+.pa-btn:hover,.pa-audit:hover,.pa-ghost:hover{border-color:#119c98;box-shadow:0 3px 10px #07598514}
+.pa .pa-primary{background:#007669;border-color:#007669;color:white}.pa .pa-save{width:100%;font-size:15px;padding:13px;margin-top:12px}
+.pa-close,.pa-back{background:#ffffff14;color:white;border-color:#ffffff40;margin-right:12px}.pa-close{font-size:20px;padding:2px 10px;margin:0}
+.pa-body{padding:20px}.pa-list,.pa-side{display:grid;gap:8px}.pa-main{flex:1;min-width:0;overflow-wrap:anywhere}.pa-main strong{font-size:16px}
+.pa-row,.pa-stats>div,.pa-form,.pa-result{background:white;border:1px solid #e2e9f2;padding:14px;border-radius:16px}
+.pa-tag{display:inline-block;font-size:11px;padding:2px 7px;color:#155f75;background:#e2f3f8;border-radius:8px}
+.pa-icon{flex:none;width:50px;height:50px;border-radius:50%;background:#f0f6fb;display:grid;place-items:center}.pa-icon .pa-sprite{width:46px;height:46px;object-fit:contain}
+.pa-ghost{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;border-style:dashed;background:#eef6ff;padding:9px 3px;font-size:11px}
+.pa-audit{width:100%;background:#effaf7;border-color:#beeee1;color:#07645d;flex-wrap:wrap;font-size:12px;gap:3px}
+.pa-alert,.pa .pa-warn{background:#fff7e7;border-color:#f1d9a8;color:#944e0d}
+.pa-form,.pa-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pa-stats{grid-template-columns:repeat(4,minmax(0,1fr));font-size:12px}
+.pa-stats b{display:block;font-size:24px;color:#08796c}.pa-tools{margin:12px 0;flex-wrap:wrap}.pa-tools>input,.pa-tools>label:first-child{flex:1}
+.pa input:not([type=checkbox]),.pa select{width:100%;min-width:0;padding:10px;border:1px solid #c7d6e5;background:white;border-radius:10px;font-size:14px;color:#22354d}.pa label{font-size:12px;color:#516481;font-weight:700}.pa label[hidden]{display:none}
+.pa .pa-note,.pa .pa-warn{padding:11px 14px;font-size:12px;border-radius:10px;margin:12px 0}.pa .pa-note{background:#e9eff8}.pa summary{font-weight:750;cursor:pointer}.pa a{text-decoration:underline}
+.pa-lead{border-radius:16px;color:#12564f;padding:16px;background:#dbf6ee;margin:12px 0}.pa-lead strong{display:block;font-size:20px}.pa-lead p,.pa-result>div:last-child{text-align:right;max-width:56%}.pa-result{margin:6px 0}.pa-on{border-color:#13a88b;background:#f7fffc}
+@media(max-width:540px){.pa{width:98vw;border-radius:16px}.pa-body,.pa-head{padding:12px}.pa-stats,.pa-row,.pa-tools,.pa-form{gap:6px}.pa-stats>div,.pa-row,.pa-form,.pa-result{padding:9px}.pa-stats>div{font-size:11px}.pa-row .pa-icon{display:none}.pa-btn{padding:8px}.pa-tools>input{flex-basis:100%}.pa-lead strong{font-size:17px}.pa p{font-size:11px}.pa h2{font-size:20px}}
+</style>
+<script>
+window.FishPanels = (()=>{
+
+    'use strict';
+    // 规则快照：土王智商高通用版（2026-12）。概率按同一锁金环境、全盘可用银种子计算。
+    const version = '2026.12-A', levels = [50,60,70], tiers = ['不合格','和解','毕业','大毕业','超级毕业'];
+    const roleNames = {berry:'树果',food:'食材',skill:'功能',energy:'能量'};
+    const lockNames = {none:'不锁金',one:'锁一金',two:'锁二金'};
+    const lines = {
+        berry:[[1.7,Infinity,2,Infinity],[1.55,Infinity,1.75,2]],
+        food:[[1.58,1.63,1.75,2],[1.48,1.55,1.7,1.9]],
+        skill:[[1.6,1.75,1.84,2],[1.55,1.6,1.7,1.9]],
+        special:[[1.55,1.6,1.84,2],[1.5,1.55,1.7,1.9]]
+    };
+    const relaxed = new Set(['咚咚鼠','雷公','炎帝','水君','克雷色利亚','超梦']);
+    const plusFruit = new Set(['雷公','炎帝','水君','克雷色利亚','拉帝亚斯','超梦']);
+    // 每次帮忙基础技能率、单次技能折合树果数（正向 / 单龙，关闭保底）。
+    const powerLines = [
+        ['木守宫 森林蜥蜴 蜥蜴王',.03,50],['小火焰猴 猛火猴 烈焰猴',.033,50],
+        ['毛头小鹰 勇士雄鹰',.035,50],['谜拟Q',.035,56.17],['拉帝欧斯',.03,51.6],
+        ['嗡蝠 音波龙',.048,0,188,240,308],['太阳伊布',.044,0,174,224,286],['咩利羊 茸茸羊 电龙',.047,0,168,214,274]
+    ];
+    const foodLines = `妙蛙种子 妙蛙草 妙蛙花|小火龙 火恐龙 喷火龙|杰尼龟 卡咪龟 水箭龟|喇叭芽 口呆花 大食花|小拳石 隆隆石 隆隆岩|鬼斯 鬼斯通 耿鬼|小福蛋 吉利蛋 幸福蛋|迷你龙 哈克龙 快龙|幼基拉斯 沙基拉斯 班基拉斯|乌波 沼王|乌波(帕底亚的样子) 土王|可可多拉 可多拉 波士可多拉|大颚蚁 超音波幼虫 沙漠蜻蜓|小猫怪 勒克猫 伦琴猫|不良蛙 毒骷蛙|雪笠怪 暴雪王|木棉球 风妖精|哎呀球菇 败露球菇|强颚鸡母虫 虫电宝 锹农炮虫|萌虻 蝶结萌虻|童偶熊 穿着熊|新叶喵 蒂蕾喵 魔幻假面喵|呆火鳄 炙烫鳄 骨纹巨声鳄|润水鸭 涌跃鸭 狂欢浪舞鸭|走鲸 浩大鲸`.split('|').map(s=>s.split(' '));
+    const noTrack = new Set('地鼠 三地鼠 袋兽 魔墙人偶 魔尼尼 百变怪 大嘴娃 花疗环环'.split(' '));
+    const demand = [0,81,93,105,90,105,90,84,123,114,96,117,99,90,0,84,84,84,60,84,90];
+    const key = name => canonicalPaldeanWooperName(getGraduationAuditSpeciesKey(name));
+    function model(name){
+        name=key(name);
+        const power=powerLines.find(r=>r[0].split(' ').includes(name));
+        let role=power?'energy':getPokemonTypeByName(name);
+        if (role==='special_skill') role='skill';
+        const final=foodLines.find(r=>r.includes(name))?.at(-1)||name.replace(/^南瓜精/,'南瓜怪人');
+        const tracks=noTrack.has(name)?[]:getDefaultFoodTracksForName(name);
+        return {name,role,power,final,tracks,rule:relaxed.has(name)?'special':role,boost:plusFruit.has(name)};
+    }
+    const skills=['bfs','hb','hsm','hss','ifm','ifs','stm','sts'];
+    const skillList=Object.values(ALL_AVAILABLE_SUBSKILLS).flatMap(x=>x.skills);
+    function panelSkills(c){return [1,2,3,4,5].map(i=>c.subskills?.['sub'+i]);}
+    function complete(c){
+        const a=panelSkills(c);
+        return Object.hasOwn(ALL_AUDIT_NATURES,c.nature)&&new Set(a).size===5&&a.every(k=>skillList.some(s=>s.key===k))&&
+            (model(c.name).role!=='food'||/^A[AB][ABC]$/.test(c.foodCombo));
+    }
+    function bits(list,n){
+        let mask=0;
+        for(let i=0;i<n;i++){
+            let b=skills.indexOf(list[i]);
+            if(b<0)continue;
+            if(b>=3&&b%2&&!list.includes(skills[b-1]))b--;
+            mask|=1<<b;
+        }
+        return mask;
+    }
+    function factors(mask,nature){
+        const reduce=(mask&2?5:0)+(mask&4?14:0)+(mask&8?7:0);
+        return {hb:!!(mask&2),fruit:!!(mask&1),speed:100/(100-reduce)/(nature.speed>0?.9:nature.speed<0?1.075:1),
+            food:(1+(mask&16?.36:0)+(mask&32?.18:0))*(1+nature.food),
+            skill:(1+(mask&64?.36:0)+(mask&128?.18:0))*(1+nature.skill)};
+    }
+    // 按副技能作用合并等价抽取路径；抽满五格后才能决定早期 S 是否被后置 M 卡住。
+    let populations;
+    function population(level,lock){
+        if(!populations){
+            const bins=Array.from({length:6},()=>new Map());
+            const pool=[['bfs','hb','-'],['hsm','ifm','stm','-'],['hss','ifs','sts','-']];
+            const remaining=[[1,1,5],[1,1,1,3],[1,1,1,1]], totals=[7,6,4], draw=[];
+            function walk(prob,lead){
+                if(draw.length===5){
+                    for(let w=0;w<2;w++){
+                        const m=bits(draw,3+w);
+                        for(let g=0;g<=Math.min(lead,2);g++){
+                            const bin=bins[w*3+g];
+                            bin.set(m,(bin.get(m)||0)+prob);
+                        }
+                    }
+                    return;
+                }
+                for(let t=0;t<3;t++){
+                    const rate=t===1?.33:t===2?.53:totals[2]?.14:.67;
+                    for(let j=0;j<pool[t].length;j++){
+                        if(!remaining[t][j])continue;
+                        const weight=rate*remaining[t][j]/totals[t];
+                        remaining[t][j]--; totals[t]--;
+                        draw.push(pool[t][j]);
+                        walk(prob*weight,t===0&&lead===draw.length-1?lead+1:lead);
+                        draw.pop(); totals[t]++; remaining[t][j]++;
+                    }
+                }
+            }
+            walk(1,0);
+            populations=bins.map(bin=>{
+                const total=[...bin.values()].reduce((a,b)=>a+b,0);
+                const rows=[];
+                for(const [mask,mass] of bin)for(const [k,n] of Object.entries(ALL_AUDIT_NATURES)){
+                    rows.push({...factors(mask,n),p:mass/total*(k==='blank'?5:1)/25});
+                }
+                return rows;
+            });
+        }
+        return populations[(level===70?3:0)+({none:0,one:1,two:2}[lock]||0)];
+    }
+    function efficiency(m,f,level){
+        if(m.power){
+            const [,rate,berries]=m.power;
+            const skill=rate*(berries||6858/m.power[3+levels.indexOf(level)]);
+            return f.speed*((f.fruit?2:1)+skill*f.skill)/(1+skill);
+        }
+        return f.speed*(m.role==='berry'?(f.fruit?1.5:1):f[m.role]);
+    }
+    const rankCache=new Map();
+    function energyRank(m,f){
+        const id=m.power[0]+f.hb;
+        if(!rankCache.has(id)){
+            const unique=new Set(population(50,'none').filter(x=>x.hb===f.hb).map(x=>+efficiency(m,x,50).toPrecision(12)));
+            rankCache.set(id,[...unique].sort((a,b)=>b-a));
+        }
+        const list=rankCache.get(id), value=+efficiency(m,f,50).toPrecision(12);
+        let l=0,r=list.length;
+        while(l<r){const mid=(l+r)>>1;if(list[mid]>value)l=mid+1;else r=mid;}
+        return l+1;
+    }
+
+
+    function coverage(m,combo,level){
+        if(m.role!=='food'||['快龙','班基拉斯'].includes(m.final))return null;
+        const data=window.getCookingPokemonFixedData?.(m.final);
+        if(!data?.ingredientSplit||!data.helpFrequencyBaseSec)return null;
+        const qty={};
+        for(const [i,slot] of [1,30,60].entries()){
+            const opt=getPokemonIngredientOptionByCode(m.final,slot,combo[i]);
+            if(!opt)return null;
+            const id=opt.ingredientId;
+            if(demand[id])qty[id]=(qty[id]||0)+opt.qty;
+        }
+        const helps=86400/(.45*data.helpFrequencyBaseSec*(1-(Math.max(level,60)-1)*.002));
+        return Math.max(...Object.keys(qty).map(id=>qty[id]/demand[id]),0)*helps*data.ingredientSplit/3||null;
+    }
+    function grade(m,f,eff,ratio){
+        let g=0;
+        if(m.power){
+            const rank=energyRank(m,f);
+            g=(f.hb?[50,30,15,5]:[30,20,10,3]).filter(n=>rank<=n).length;
+        }else{
+            const cut=lines[m.rule][+f.hb];
+            for(let i=0;i<4;i++)if(eff+1e-12>=cut[i])g=i+1;
+            if(m.boost&&f.fruit)g=Math.min(4,g+1);
+            if(ratio!=null){
+                if(ratio<1)g=0;
+                else if(ratio<1.05)g=Math.min(1,g);
+                else if(g===1&&ratio>=1.2)g=2;
+            }
+        }
+        return g;
+    }
+    const pct=n=>n==null?'—':(100*n).toLocaleString('zh-CN',{maximumFractionDigits:5})+'%';
+    const fmt=n=>n.toLocaleString('zh-CN',{maximumFractionDigits:1});
+    const label=r=>(r.hb?'金帮':'')+tiers[r.g];
+    const oldTier={none:0,tied:1,grad:2,bigGrad:3,goldGrad:2};
+    function lockMix(box){
+        const n=Math.floor(Number(box?.count)||0);
+        const weights={none:Math.max(0,Math.min(8,n)-(isLegendaryFirstFixedBadName(box.name)?1:0)),
+            one:Math.max(0,Math.min(n,38)-8),two:Number(n>=39)};
+        if(n>39)weights[getLuckLockTypeForCatchIndex(box,40)]+=n-39;
+        return Object.entries(weights).filter(([,v])=>v>0);
+    }
+    function report(c,meta,lock){
+        if(Array.isArray(lock)){
+            // 无法确定捕捉序号：在真实大仓的有效捕捉次数中等权抽一只。
+            const total=lock.reduce((a,[,n])=>a+n,0);
+            if(!total)return {rows:[],error:'没有参与评价的捕捉'};
+            const parts=lock.map(([k,n])=>[report(c,meta,k),n/total]);
+            const first=parts[0][0];
+            if(first.error)return first;
+            const rows=first.rows.map((a,i)=>({...a,p:parts.reduce((v,[r,w])=>v+r.rows[i].p*w,0)}));
+            return {...first,...recommend(rows,meta)};
+        }
+        const m=model(c.name),exact=meta.mode==='exact'&&complete(c);
+        if(!roleNames[m.role])return {rows:[],error:'尚无该物种的评价参数'};
+        const food=m.role==='food';
+        const combos=food?(meta.combo?[meta.combo]:m.tracks):[''];
+        if(food&&(!combos.length||!combos.every(k=>m.tracks.includes(k))))
+            return {rows:[],error:'该食材组合不在常规毕业轨道，暂不计分（打工和特殊产出另计）。'};
+        const rows=[];
+        for(const lv of (exact?levels:[+meta.level||70])){
+            const f=exact?factors(bits(panelSkills(c),lv===70?4:3),ALL_AUDIT_NATURES[c.nature]):null;
+            const hb=f?f.hb:meta.hb;
+            const eff=f?efficiency(m,f,lv):null;
+            const ratios=combos.map(combo=>coverage(m,combo,lv));
+            const ratio=f&&ratios[0]!=null?ratios[0]*eff:null;
+            const g=f?grade(m,f,eff,ratio):meta.grade;
+            const rank=f&&m.power?energyRank(m,f):null;
+            let p=0;
+            for(const x of population(lv,lock)){
+                if(hb&&!x.hb)continue;
+                const e=efficiency(m,x,lv);
+                if(exact&&e+1e-12<eff)continue;
+                combos.forEach((combo,i)=>{
+                    const weight=food?(combo==='AAA'?1:2)/9:1;
+                    if(exact||grade(m,x,e,ratios[i]==null?null:ratios[i]*e)>=g)p+=weight*x.p;
+                });
+            }
+            rows.push({lv,hb,eff,ratio,g,rank,p:Math.min(1,p),fruit:f?.fruit});
+        }
+        return {m,exact,...recommend(rows,meta)};
+    }
+    function recommend(rows,meta){
+        let candidates=rows.filter(r=>r.g>=2);
+        if(!candidates.length)candidates=rows.filter(r=>r.g===1);
+        const best=(candidates.length?candidates:rows).filter(r=>r.p>0).sort((a,b)=>a.p-b.p)[0]||rows[0];
+        return {rows,best,chosen:rows.find(r=>r.lv===+meta.level)||best};
+    }
+    function defaults(item){
+        const c=item.capture, known=complete(c);
+        const cfg=item.appraisal||{};
+        return {...cfg,level:cfg.level??(known?'auto':'unknown'),mode:cfg.mode==='rough'||!known?'rough':'exact',
+            grade:cfg.grade||oldTier[c.result]||2,hb:cfg.hb??(c.result==='goldGrad'),
+            owned:cfg.owned||'unknown',combo:known&&cfg.mode!=='rough'?c.foodCombo:(cfg.combo??c.track??'')};
+    }
+    function makeIndex(){
+        const byName=new Map();
+        const group=name=>{
+            const k=key(name);
+            if(!byName.has(k))byName.set(k,{name:k,docs:[],logs:[],slots:[],extra:[],warnings:[]});
+            return byName.get(k);
+        };
+        for(const p of playerBox)group(p.name).box=p;
+        // 捕捉档案是修正值，旧流水只提供来源、时序；不回写或伪造历史。
+        const originals=new Map();
+        for(const d of graduationDex){
+            const ref=d.sourceId!=null?'log:'+d.sourceId:d.appraisal?.link;
+            if(ref?.startsWith('log:')&&(!originals.has(ref)||originals.get(ref).sourceId==null&&d.sourceId!=null))originals.set(ref,d);
+        }
+        for(const log of getDrySpellCaptureLogs()){
+            const d=originals.get('log:'+log.id);
+            const corrected=d&&key(d.capture?.name)===key(log.name)?{
+                ...log,result:isTrainingOnlyGraduationEntry(d)?'none':d.capture.result,
+                isShiny:!!d.capture.isShiny
+            }:log;
+            group(log.name).logs.push(corrected);
+        }
+        for(const doc of graduationDex){
+            if(isTrainingOnlyGraduationEntry(doc)||!isGraduationResult(doc.capture?.result))continue;
+            group(doc.appraisal?.linkedName||doc.capture.name).docs.push(doc);
+        }
+        for(const row of byName.values())reconcile(row);
+        return byName;
+    }
+    // 明细优先，汇总仅补足空位。锁金只在完整流水中自动定位，不猜测缺失记录的位置。
+    function reconcile(row){
+        const {box,logs,docs,slots,extra,warnings}=row;
+        const completeHistory=box&&logs.length===+box.count;
+        const taken=new Set(),reserved=new Set(),sources=new Set();
+        const slotMap=new Map();
+        // 用两档分配名额，原始细分仅用于没有面板时的估算；先给可追溯档案保留原编号。
+        const linked=new Set(docs.map(d=>d.sourceId!=null?'log:'+d.sourceId:d.appraisal?.link));
+        for(const bucket of ['tied','grad']){
+            const remaining=[];
+            for(const result of LUCK_RESULT_ORDER.filter(k=>boxTier(k)===bucket)){
+                const n=Math.max(0,Math.floor(Number(box?.[result+'Count'])||0));
+                for(let i=1;i<=n;i++)remaining.push({result,id:'sum:'+result+':'+i});
+            }
+            const hits=logs.filter(x=>boxTier(x.result)===bucket)
+                .sort((a,b)=>Number(linked.has('log:'+b.id))-Number(linked.has('log:'+a.id)));
+            if(hits.length>remaining.length)warnings.push(getGraduationResultName(bucket)+'流水多于大仓，请核对');
+            for(const log of hits){
+                if(!remaining.length)break;
+                const same=remaining.findLastIndex(s=>s.result===log.result);
+                const [slot]=remaining.splice(Math.max(0,same),1);
+                slots.push({...slot,id:'log:'+log.id,log,index:completeHistory?logs.indexOf(log)+1:null});
+            }
+            slots.push(...remaining);
+        }
+        slots.forEach(s=>slotMap.set(s.id,s));
+        function bind(d,s,kind){
+            s.doc=d;s.kind=kind;taken.add(d);
+            if(s.log&&!!s.log.isShiny!==!!d.capture.isShiny)warnings.push('流水与档案闪光标记不同');
+            if(boxTier(s.result)!==boxTier(d.capture.result))warnings.push('原档位不同，已按编号关联');
+        }
+        // 同一来源若有多份档案，不能悄悄占用别的名额。
+        for(const d of [...docs].sort((a,b)=>Number(b.sourceId!=null)-Number(a.sourceId!=null))){
+            const link=d.appraisal?.link??(d.sourceId!=null?'log:'+d.sourceId:null);
+            if(link==null)continue;
+            if(d.sourceId!=null){
+                const id=String(d.sourceId);
+                if(sources.has(id)){reserved.add(d);continue;}
+                sources.add(id);
+                // 部分老账号只有汇总数，原流水已不在本地。保留编号、按同档抵扣，不把它当成新个体。
+                if(!slotMap.has(link)&&!logs.some(x=>String(x.id)===id))continue;
+            }
+            if(!slotMap.has(link)&&(d.sourceId==null||link.startsWith('sum:')))continue;
+            reserved.add(d);
+            const s=slotMap.get(link);
+            if(s&&!s.doc)bind(d,s,link.startsWith('log:')?'捕捉编号':'手动关联');
+        }
+        for(const s of slots){
+            if(s.doc)continue;
+            const match=docs.filter(d=>!reserved.has(d)&&!taken.has(d)&&boxTier(d.capture.result)===boxTier(s.result)&&
+                (!s.log||(!!s.log.isShiny===!!d.capture.isShiny&&d.capture.date===s.log.date&&(!d.capture.session||d.capture.session===s.log.session))));
+            if(match.length===1&&slots.filter(o=>!o.doc&&boxTier(o.result)===boxTier(s.result)&&(!o.log||o.log.date===match[0].capture.date)).length===1)
+                bind(match[0],s,'唯一匹配');
+        }
+        // 只有汇总数量的旧档按同档抵扣，不假定捕捉日期；有流水时由用户确认具体编号。
+        for(const d of docs){
+            if(taken.has(d))continue;
+            const pool=!reserved.has(d)&&slots.filter(s=>!s.doc&&boxTier(s.result)===boxTier(d.capture.result));
+            if(pool?.length){
+                const s=pool.find(o=>!o.log)||pool.find(o=>!!o.log.isShiny===!!d.capture.isShiny)||pool[0];
+                bind(d,s,'按数量抵扣');
+                s.pooled=!!s.log;
+            }else extra.push(d);
+        }
+        row.missing=slots.filter(s=>!s.doc).length;
+        row.recorded=slots.length-row.missing;
+        if(box&&slots.length>box.count)warnings.push('出货数超过捕捉数');
+        const shinyKnown=slots.filter(s=>s.doc?.capture.isShiny).length;
+        const shinyExpected=Number(box?.shinyUsefulCount||0);
+        if(box&&(shinyKnown>shinyExpected||shinyKnown+row.missing<shinyExpected))warnings.push('闪光出货数与大仓不同');
+    }
+
+
+    const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const tag=s=>`<span class="pa-tag">${esc(s)}</span>`;
+    const actions=[];
+    function btn(txt,fn,cl=''){
+        const n=actions.push(fn)-1;
+        return `<button type="button" class="pa-btn ${cl}" data-pa="${n}">${esc(txt)}</button>`;
+    }
+    function option(value,text,selected){return `<option value="${esc(value)}" ${String(selected)===String(value)?'selected':''}>${esc(text)}</option>`;}
+    function select(id,title,pairs,value){
+        return `<label>${esc(title)}<select id="pa-${id}">${pairs.map(([v,t])=>option(v,t,value)).join('')}</select></label>`;
+    }
+    function thumb(name,shiny=false){
+        return `<div class="pa-icon">${getPokemonSpriteHtml(name,shiny,'pa-sprite','pa-sprite')}</div>`;
+    }
+    function roughDoc(row,s){
+        const log=s.log;
+        const c={name:row.name,result:s.result,date:log?.date||'',session:log?.session||'',isShiny:!!log?.isShiny,
+            track:log?.track||null,foodCombo:log?.foodCombo||'',nature:log?.nature,subskills:log?.subskills||{}};
+        return {capture:c,appraisal:{mode:'rough',level:'unknown'}};
+    }
+    function counts(row){
+        const exact=row.slots.filter(s=>s.doc&&defaults(s.doc).mode==='exact').length;
+        const issues=row.extra.length+row.warnings.length+row.slots.filter(s=>s.pooled).length;
+        return {exact,rough:row.recorded-exact,auto:row.missing,issues};
+    }
+    function badge(row){
+        const {exact,rough,auto,issues}=counts(row);
+        return [exact&&`精确 ${exact}`,rough&&`模糊 ${rough}`,auto&&`自动模糊 ${auto}`,issues&&`需核对 ${issues}`].filter(Boolean).join(' · ')||'暂无出货';
+    }
+    let index,root,query='',filter='all',user;
+    function reindex(){index=makeIndex();}
+    const openAttr=(name,id='')=>`data-name="${esc(name)}" data-slot="${esc(id)}" onclick="FishPanels.open(this.dataset.name,this.dataset.slot)"`;
+    function card(p){
+        const row=index?.get(key(p.name));
+        if(!row||(!row.slots.length&&!row.extra.length&&!row.warnings.length))return '';
+        return `<button type="button" class="pa-audit ${counts(row).issues?'pa-alert':''}" ${openAttr(row.name)}>
+            <strong>个体档案 · ${row.slots.length}</strong> <span>${esc(badge(row))}　›</span></button>`;
+    }
+    function placeholders(q,f){
+        reindex();
+        const out=[];
+        for(const row of index.values())for(const s of row.slots){
+            const title=getGraduationResultName(s.result);
+            if(s.doc||!['all',boxTier(s.result),'auto'].includes(f)||!(row.name+' '+title+' 自动模糊').toLowerCase().includes(q))continue;
+            out.push(`<button type="button" ${openAttr(row.name,s.id)} class="pa-ghost">
+                ${thumb(row.name)}<b>${esc(row.name)}</b><span>${title} · 自动模糊</span><small>按 Lv.70 估算 · 补面板 ›</small></button>`);
+        }
+        return out.join('');
+    }
+    function close(){root?.close();root?.remove();root=null;actions.length=0;}
+    function open(name='',id=''){
+        close();user=currentCloudUser?.id;
+        root=document.createElement('dialog');root.className='pa';
+        root.addEventListener('click',e=>{
+            const b=e.target.closest('[data-pa]');
+            if(b&&root.contains(b))actions[Number(b.dataset.pa)]?.();
+        });
+        root.addEventListener('cancel',e=>{e.preventDefault();close();});
+        document.body.append(root);root.showModal();
+        query='';filter='all';reindex();
+        const row=index.get(key(name));
+        if(row&&id&&row.slots.some(s=>s.id===id))edit(row,row.slots.find(s=>s.id===id));
+        else if(row)details(row);else overview();
+    }
+    function screen(title,subtitle,back,body){
+        actions.length=0;
+        root.innerHTML=`<div class="pa-head"><div>${back?btn('‹ 返回',back,'pa-back'):''}<small>鱼站　/　个体评价 · 试用</small>
+            <h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>${btn('×',close,'pa-close')}</div>
+            <div class="pa-body">${body()}</div>`;
+        root.scrollTop=0;
+    }
+    const get=id=>root.querySelector('#pa-'+id);
+    function overview(){
+        reindex();
+        const rows=[...index.values()].filter(r=>r.box||r.docs.length);
+        const sums=rows.reduce((v,r)=>{const c=counts(r);for(const k in c)v[k]+=c[k];return v;},{exact:0,rough:0,auto:0,issues:0});
+        screen('出货与个体档案','按捕捉物种汇总 · 评价等级逐只选择，不改变旧版大仓分数。',null,()=>`
+            <div class="pa-stats">${[['精确',sums.exact],['手动 / 旧档',sums.rough],['自动模糊',sums.auto],['需核对',sums.issues]].map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('')}</div>
+            <div class="pa-tools"><input id="pa-query" placeholder="搜索物种、爱称…" value="${esc(query)}">
+            ${select('filter','',[['all','全部物种'],['hits','有出货'],['auto','自动模糊'],['issues','需核对']],filter)}
+            ${btn('独立试算',calculator,'pa-primary')}</div>
+            <p class="pa-note">大仓有数量、库里没对应档案时，自动按原档位补足。补录同档个体后占位会减少，不生成捕捉记录。</p>
+            <div class="pa-list" id="pa-list"></div>${rules()}`);
+        const start=actions.length;
+        function list(){
+            actions.length=start;
+            query=get('query').value;filter=get('filter').value;
+            get('list').innerHTML=rows.filter(r=>(filter==='all'||(filter==='hits'?r.slots.length:counts(r)[filter]))&&
+                [r.name,...r.docs.flatMap(d=>[d.nickname,d.current?.name])].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+                .sort((a,b)=>b.slots.length-a.slots.length).map(r=>`<div class="pa-row">${thumb(r.name)}
+                <div class="pa-main"><strong>${esc(r.name)}</strong>　${r.box?.count||0} 只捕捉<p>${badge(r)}</p></div>${btn('查看 ›',()=>details(r))}</div>`).join('')||'<p>没有匹配的记录。可以用独立试算预览面板。</p>';
+        }
+        get('query').oninput=get('filter').onchange=list;list();
+    }
+    function rules(){
+        return `<details class="pa-note"><summary>规则与概率口径 · ${version}</summary>
+        <p>参照<a href="https://iqdooh.top/" target="_blank" rel="noopener noreferrer">土王智商高通用版</a>。50 / 60 看前三格，70 看前四格；五格都用于判断能否用银种子升 M。队友金帮不计。</p>
+        <p>和解 / 毕业 / 大毕业 / 超级毕业：普通树果 1.70 / — / 2 / —，金帮树果 1.55 / — / 1.75 / 2。食材 1.58 / 1.63 / 1.75 / 2，金帮 1.48 / 1.55 / 1.70 / 1.90。功能 1.60 / 1.75 / 1.84 / 2，金帮 1.55 / 1.60 / 1.70 / 1.90。部分功能型另有放宽、果 S 升档。</p>
+        <p>能量型以 Lv.50 同组去重效率榜为基准，非金帮前 30 / 20 / 10 / 3，金帮前 50 / 30 / 15 / 5。正向、单龙、不计保底。食材按最终进化、无限持有、无露营估算；50 采用 60 的覆盖率，低于 100% 不合格、低于 105% 最高和解、达到 120% 可从和解升毕业。快龙和班基拉斯家族不转档。非主流、食材精选特殊判定暂不模拟。</p>
+        <p>每格按金 / 蓝 / 白 14 / 33 / 53 加权，同色内不放回，白耗尽后金 67%。锁金按前缀条件计算，性格 25 种等权。精确比较未舍入效率，模糊比较档位或以上；金帮目标须带金帮，普通目标不强制。食材 AAA ×1/9，ABB ×2/9；不含闪光概率。期望为固定锁金下的 1/p，非保底。稀有分为 −log₂(p)，不代表全仓百分位。</p></details>`;
+    }
+
+
+    function environment(row,s,meta){
+        const idx=s&&!s.pooled?s.index:null;
+        const lock=idx?getLuckLockTypeForCatchIndex({...row.box,lockMode:s.log.lockMode||row.box.lockMode},idx):(meta.lock||(row.box?'mix':'none'));
+        return {lock,idx,excluded:!!s?.doc?.excludeFromLuck||idx===1&&isLegendaryFirstFixedBadName(row.name)};
+    }
+    function details(row){
+        screen(row.name,`累计捕捉 ${row.box?.count||0} 只　/　${badge(row)}`,overview,()=>{
+            let sum=0,n=0;
+            const list=row.slots.map(s=>{
+                const d=s.doc||roughDoc(row,s),meta=defaults(d);
+                const {idx,lock,excluded}=environment(row,s,meta);
+                const r=report(d.capture,meta,lock==='mix'&&row.box?lockMix(row.box):lock),v=r.chosen;
+                if(!excluded&&v?.p&&v.g>=2){sum-=Math.log2(v.p);n++;}
+                const type=!s.doc?'自动模糊':meta.mode==='exact'?'精确':'模糊';
+                const source=idx?`第 ${idx} 只`:s.kind||'大仓汇总';
+                return `<div class="pa-row">${thumb(d.current?.name||row.name,d.capture.isShiny)}
+                    <div class="pa-main"><strong>${esc(d.nickname||row.name)}</strong> ${tag(type)} ${meta.owned==='released'?tag('已放生'):''}
+                    <p>${source} · 原${getGraduationResultName(s.result)} · ${lockNames[lock]||'按大仓锁金分布'}${!idx?'（估算）':''}</p>
+                    ${v?`<b>Lv.${v.lv} ${label(v)}</b>　${pct(v.p)} · ${v.p?'约 '+fmt(1/v.p)+' 只':'不可达'}`:esc(r.error)}
+                    ${excluded?tag('不计分'):''}</div>
+                    <div class="pa-side">${btn(s.doc?'查看 / 修改':'补面板',()=>edit(row,s),'pa-primary')}
+                    ${!s.doc||s.pooled?btn('关联已有',()=>link(row,s)):s.doc.appraisal?.link?btn('解除关联',()=>unlink(row,s.doc)):''}</div></div>`;
+            }).join('');
+            return `<div class="pa-lead"><div>个体稀有分合计<strong>${n?sum.toFixed(2):'—'}</strong></div><p>按新版毕业及以上 ${n} 只试算。未毕业按截至 70 级未达标处理，不贡献稀有分。手动排除请在个体上设置；不套用旧版按数量排除。${btn('独立试算',()=>calculator(row.name))}</p></div>
+                ${[...new Set(row.warnings)].map(x=>`<p class="pa-warn">${esc(x)}</p>`).join('')}
+                <div class="pa-list">${list||'<p>暂无出货，可通过大仓或捕捉记录增加数量。</p>'}</div>
+                ${row.extra.length?`<h3>未关联的档案 · 不重复计分</h3>${row.extra.map(d=>`<div class="pa-row"><div class="pa-main">${esc(d.nickname||d.capture.name)} · ${getGraduationResultName(d.capture.result)}<p>${esc(d.capture.date)} · ${esc(d.id)}</p></div>
+                ${d.appraisal?.link?btn('解除关联',()=>unlink(row,d)):''}${btn('查看',()=>edit(row,{doc:d,result:d.capture.result,extra:true}))}</div>`).join('')}`:''}
+                <p class="pa-note">自动模糊只填补差额，不会写入历史。序号未知时默认按大仓锁金分布估算，可逐只调整。${row.slots.some(s=>s.pooled)?'按数量抵扣不代表已绑定具体流水，可点「关联已有」确认。':''}</p>${rules()}`;
+        });
+    }
+    function changed(row){
+        if(currentCloudUser?.id!==user||!graduationDex.every(d=>d.capture)){
+            alert('账号或档案状态已改变，请重新打开。');close();return true;
+        }
+        const now=makeIndex().get(row.name);
+        const fingerprint=r=>JSON.stringify([r?.box,r?.slots.map(s=>[s.id,s.doc?.id]),r?.docs.map(d=>[d.id,d.appraisal,d.captureUpdatedAt,d.current?.updatedAt])]);
+        if(fingerprint(now)!==fingerprint(row)){
+            alert('档案刚刚更新，请核对后重试。');open(row.name);return true;
+        }
+        return false;
+    }
+    function commit(row,change){
+        if(changed(row))return;
+        const old=graduationDex;
+        graduationDex=structuredClone(old);
+        try{
+            change();
+            saveGraduationDexToLocal();
+        }catch(err){
+            graduationDex=old;alert('未完成保存：'+err.message);return;
+        }
+        updateBoxUI(false);
+        renderGraduationDexList();
+        reindex();details(index.get(row.name)||row);
+    }
+    const docById=id=>graduationDex.find(d=>String(d.id)===String(id));
+    function unlink(row,d){
+        if(!confirm('只解除手动关联，保留档案。同档的未绑定记录仍可按数量抵扣。'))return;
+        commit(row,()=>{
+            docById(d.id).appraisal={...d.appraisal,link:null,linkedName:null,updated:Date.now()};
+        });
+    }
+    function link(row,s){
+        const candidates=row.extra.concat(row.slots.filter(t=>t.pooled||t.kind==='唯一匹配'||t.kind==='按数量抵扣').map(t=>t.doc))
+            .filter(d=>!d.sourceId&&!d.appraisal?.link);
+        screen('关联已有档案',`${row.name} · ${getGraduationResultName(s.result)}　${s.log?.date||'历史汇总'}`,()=>details(row),()=>`
+            <p class="pa-note">只列同物种、没有固定编号关联的档案。不修改原捕捉评价。</p>
+            ${candidates.map(d=>`<div class="pa-row"><div class="pa-main"><strong>${esc(d.nickname||d.capture.name)}</strong> ${tag(getGraduationResultName(d.capture.result))}
+            <p>${esc(d.capture.date)} · ${esc(d.capture.session)} · ${esc(d.id)}</p></div>${btn('确认关联',()=>{
+                if(d.capture.result!==s.result&&!confirm('档位不同，确定是同一个体？'))return;
+                commit(row,()=>{docById(d.id).appraisal={...d.appraisal,link:s.id,linkedName:row.name,updated:Date.now()};});
+            })}</div>`).join('')||'没有可关联的档案。'}`);
+    }
+
+
+    function calculator(name=''){
+        screen('独立试算','不写入大仓或毕业库。',overview,()=>`
+            <label>捕捉物种<input id="pa-name" list="pa-names" placeholder="例如 木守宫" value="${esc(typeof name==='string'?name:'')}"></label>
+            <datalist id="pa-names">${[...new Set(Object.values(pokemonDictionary).map(x=>x.standard))].map(n=>option(n,n,'')).join('')}</datalist>
+            ${btn('选择面板',()=>{
+                const name=key(get('name').value.trim());
+                if(!roleNames[model(name).role]){alert('请先选择已收录物种');return;}
+                edit({name},{result:'grad',trial:true});
+            },'pa-primary')}${rules()}`);
+    }
+    function results(r){
+        if(r.error)return `<p class="pa-warn">${esc(r.error)}</p>`;
+        const v=r.chosen;
+        return `<div class="pa-lead"><div>${roleNames[r.m.role]}型 · ${r.exact?'精确':'档位估算'}<strong>Lv.${v.lv} ${label(v)}</strong></div>
+            <p>${v.p?`约 ${fmt(1/v.p)} 只出 1 只<br>稀有分 ${(-Math.log2(v.p)).toFixed(2)}`:'当前锁金下不可达'}</p></div>
+            ${r.rows.map(a=>`<div class="pa-result ${a===v?'pa-on':''}"><div><b>Lv.${a.lv}　${label(a)}</b>
+            <p>${a.eff?'效率 ×'+a.eff.toFixed(3):'同档或以上'}${a.rank?' · 50 级基准 #'+a.rank:''}${a.ratio!=null?' · 覆盖 '+pct(a.ratio):''}</p></div>
+            <div><b>${pct(a.p)}</b><p>${a.p?'期望 '+fmt(1/a.p)+' 只':'不可达'}</p></div></div>`).join('')}
+            ${r.exact?`<p class="pa-note">推荐 Lv.${r.best.lv} · 优先在达标等级中选出货概率最低的一级。${r.m.power&&!v.fruit?'建议严选树果数量 S。':''}${r.m.role==='food'&&!v.ratio?'此物种无适用覆盖数据，仅按效率判定。':''}</p>`:''}`;
+    }
+
+
+    function edit(row,s){
+        const d=s.doc||roughDoc(row,s),c=structuredClone(d.capture),meta=defaults(d),m=model(c.name);
+        const env=environment(row,s,meta),food=m.role==='food';
+        if(s.trial){meta.mode='exact';meta.level='auto';}
+        const back=()=>s.trial?calculator(row.name):details(row);
+        const gold={0:'不强制',1:'必须有'};
+        const combos=['AAA','AAB','AAC','ABA','ABB','ABC'].filter(combo=>[1,30,60].every((slot,i)=>getPokemonIngredientOptionByCode(row.name,slot,combo[i])));
+        const fields=skillList.map(x=>[x.key,x.name]);
+        screen(`${row.name} · ${s.trial?'试算':s.doc?'编辑档案':'补充档案'}`,s.trial?'仅预览，不保存。':`原档位：${getGraduationResultName(s.result)} · 不修改大仓数量或原档位。`,back,()=>`
+            <div class="pa-form">
+            ${select('mode','档案类型',[['rough','模糊 · 只记得档位'],['exact','精确 · 录入面板']],meta.mode)}
+            ${select('lv','评价等级',[['auto','自动推荐'],['unknown','未知 · 按 70 级'],...levels.map(l=>[l,'Lv.'+l])],meta.level)}
+            ${select('lock',env.idx?'第 '+env.idx+' 只':'锁金条件（估算）',Object.entries(row.box?{mix:'按大仓锁金分布',...lockNames}:lockNames),env.lock)}
+            ${s.trial?'':select('owned','持有状态',[['unknown','未知'],['kept','持有中'],['released','已放生']],meta.owned)}
+            ${food?select('food','食材组合',[['','未知 · 常规组合合计'],...combos.map(x=>[x,x])],meta.combo):''}
+            ${select('grade','记得的档位',tiers.map((x,i)=>[i,x]).slice(1),meta.grade)}
+            ${select('hb','帮手奖励',Object.entries(gold),+meta.hb)}
+            ${select('nature','捕捉性格',[['','请选择'],...Object.entries(ALL_AUDIT_NATURES).map(([k,x])=>[k,x.name])],c.nature||'')}
+            ${panelSkills(c).map((k,i)=>select('s'+i,['第 1 格','第 2 格','第 3 格','第 4 格','第 5 格 · 仅检查卡 M'][i],[['none','未填写'],...fields],k)).join('')}
+            </div>
+            ${s.trial?'':`<div class="pa-tools"><label>爱称（选填）<input id="pa-nick" maxlength="50" value="${esc(d.nickname)}"></label>
+            <label><input type="checkbox" id="pa-shiny" ${c.isShiny?'checked':''}> 闪光</label></div>`}
+            <div id="pa-preview"></div>
+            ${s.trial?'':btn('保存个体档案',save,'pa-primary pa-save')}${rules()}`);
+        get('lock').disabled=!!env.idx;
+        function read(){
+            const exact=get('mode').value==='exact';
+            for(const id of ['nature','s0','s1','s2','s3','s4'])get(id).parentNode.hidden=!exact;
+            for(const id of ['grade','hb'])get(id).parentNode.hidden=exact;
+            const lv=get('lv');
+            lv.options[0].hidden=!exact;lv.options[1].hidden=exact;
+            if(exact&&lv.value==='unknown')lv.value='auto';
+            if(!exact&&lv.value==='auto')lv.value='unknown';
+            const cfg={...meta,mode:get('mode').value,level:lv.value,grade:+get('grade').value,hb:!!+get('hb').value,
+                combo:get('food')?.value||'',lock:get('lock').value,owned:get('owned')?.value||'unknown',version};
+            const snap={...c,isShiny:get('shiny')?.checked||false};
+            if(exact){
+                snap.nature=get('nature').value;
+                snap.subskills=Object.fromEntries([0,1,2,3,4].map(i=>['sub'+(i+1),get('s'+i).value]));
+                if(food){
+                    snap.foodCombo=cfg.combo;snap.track=getFoodTrackForNameAndCombo(snap.name,cfg.combo);
+                    snap.ingredientIds=getPokemonIngredientIdSnapshot(snap.name,cfg.combo);
+                }
+            }
+            const err=exact&&!complete(snap)?'请选择性格、五个不同的副技能'+(food?'和食材组合':'')+'。不记得时可选模糊档案。':'';
+            get('preview').innerHTML=err?`<p class="pa-note">${err}</p>`:results(report(snap,cfg,cfg.lock==='mix'?lockMix(row.box):cfg.lock));
+            return {cfg,snap,err};
+        }
+        function save(){
+            const {cfg,snap,err}=read();
+            if(err){alert(err);return;}
+            const nickname=get('nick').value.trim()||d.nickname||row.name;
+            if(s.doc&&cfg.mode==='exact'&&complete(c)&&JSON.stringify([snap.nature,snap.subskills,snap.foodCombo])!==JSON.stringify([c.nature,c.subskills,c.foodCombo])&&!confirm('将修正捕捉时面板，并按原有规则校验当前养成状态。继续吗？'))return;
+            commit(row,()=>{
+                let doc;
+                if(!s.doc){
+                    doc=buildGraduationDexEntry({source:'manual',nickname,capture:snap,current:snap});
+                    if(!s.log){doc.capture.date='';doc.current.date='';}
+                    graduationDex.unshift(doc);
+                }else{
+                    doc=docById(s.doc.id);
+                    if(cfg.mode==='exact'||snap.isShiny!==c.isShiny){
+                        doc.capture=cloneGraduationPanelState(snap);
+                        doc.captureUpdatedAt=new Date().toISOString();
+                        doc.current=reconcileCurrentStateWithCapture(doc.capture,doc.current);
+                    }
+                    setGraduationDexNickname(doc,nickname);
+                }
+                if(!s.extra&&!s.pooled&&!doc.sourceId){cfg.link=s.id;cfg.linkedName=row.name;}
+                doc.appraisal={...cfg,updated:Date.now()};
+                doc.current.updatedAt=new Date().toISOString();
+            });
+        }
+        root.onchange=()=>{if(get('preview'))read();};
+        read();
+    }
+
+
+    function live(name,box){
+    const c={name,nature:document.getElementById('checkin-nature')?.value||'blank',subskills:window.checkinSubskills,foodCombo:getCheckInIngredientCombo()};
+    const m=model(name),all=panelSkills(c),filled=all.filter(k=>skillList.some(s=>s.key===k));
+    const modal=document.getElementById('daily-checkin-modal'),sel=document.getElementById('checkin-result');
+    const editing=modal?.dataset.editGraduationDexId||modal?.dataset.editHistoryId||modal?.dataset.mode==='graduationBackfill';
+    if(!roleNames[m.role]){box.textContent='暂无该物种的评价参数，仍可手动归档。';window.currentSystemRecommendValue=null;return;}
+    const p=playerBox.find(p=>key(p.name)===key(name))||{name,count:0};
+    let lock=editing&&p.count?'mix':editing?'none':getLuckLockTypeForCatchIndex({...p,lockMode:document.getElementById('checkin-lock')?.value||p.lockMode},Number(p.count)+1);
+    if(editing&&p.count&&complete(c)){
+        const row=makeIndex().get(key(name));
+        const slot=row?.slots.find(s=>modal.dataset.editGraduationDexId?String(s.doc?.id)===modal.dataset.editGraduationDexId:
+            modal.dataset.editHistoryId&&s.id==='log:'+modal.dataset.editHistoryId);
+        if(slot)lock=environment(row,slot,slot.doc?defaults(slot.doc):{}).lock;
+    }
+    const valid=complete(c);
+    const r=valid?report(c,{mode:'exact',combo:c.foodCombo},lock==='mix'?lockMix(p):lock):null;
+    const v=r?.best,tips=[],result=!v||v.g===0?'none':v.g===1?'tied':'grad';
+    const canRecommend=!!v&&v.p>0;
+    window.currentSystemRecommendValue=canRecommend?result:null;
+    if(sel&&!window.userManuallyOverrodeResult&&!editing&&!sel.disabled){
+        sel.value=canRecommend?result:'none';toggleCheckInFoodTrack();syncQuickDailyCheckInResultFromSelect();
+    }
+    const recommend=modal?.querySelector('[onclick^="syncToSystemRecommendation"]');
+    if(recommend){
+        recommend.disabled=!canRecommend||sel?.disabled||!!modal.dataset.editGraduationDexId||modal.dataset.mode==='graduationBackfill'&&result==='none';
+        recommend.hidden=!!modal.dataset.editGraduationDexId||!!sel?.disabled;
+        recommend.textContent=canRecommend?'采用建议 · '+getGraduationResultName(result):r?.error?'暂无建议':'待完整面板';
+    }
+    const rows=v?r.rows:levels.map(lv=>{
+        const visible=all.slice(0,lv===70?4:3);
+        const mask=skills.reduce((b,k,i)=>visible.includes(k)?b|1<<i:b,0);
+        const f=factors(mask,ALL_AUDIT_NATURES[c.nature]||ALL_AUDIT_NATURES.blank);
+        const eff=efficiency(m,f,lv);
+        const base=coverage(m,c.foodCombo,lv),ratio=base==null?null:base*eff;
+        return {lv,eff,ratio,hb:f.hb,g:grade(m,f,eff,ratio),rank:m.power?energyRank(m,f):null};
+    });
+    for(const [small,big] of [['hss','hsm'],['ifs','ifm'],['sts','stm']]){
+        const pos=all.indexOf(small);
+        if(pos>=0&&pos<4&&(valid||all.includes(big)))tips.push(getSubskillDisplayName(small)+(all.includes(big)?' 被同系 M 卡住':' 可用银种子升 M'));
+    }
+    if(m.role==='food')tips.push(m.final+' · '+c.foodCombo+' · 50 级按 60 级食谱覆盖率判定');
+    if(m.power)tips.push('名次为 50 级同组去重效率基准'+(v&&!v.fruit?' · 建议严选树果数量 S':''));
+    if(m.rule==='special')tips.push('适用功能型放宽线');
+    if(m.boost)tips.push('有效格出现树果数量 S 时升一档');
+    if(r?.error)tips.push(r.error);
+    if(!valid)tips.push(filled.length!==new Set(filled).size?'副技能有重复，请检查。':'预览只算已填词条，不假设种子升级。填满五格后估算出货概率。');
+    box.innerHTML=`<section class="pa-live">
+        <header><b>${esc(roleNames[m.role])}型 · ${v?'面板评价':'已填 '+filled.length+' / 5'}</b>
+        <span>${v?'推荐 Lv.'+v.lv+' · '+label(v):'面板预览'}</span></header>
+        <div class="pa-live-cols">${rows.map(x=>`<div class="${v===x?'chosen':''}">
+            <small>Lv.${x.lv}</small><b>${r?.error?'非常规':label(x)}</b>
+            <strong>效率 ×${x.eff.toFixed(3)}</strong>
+            ${x.rank?'<small>基准 #'+x.rank+'</small>':''}
+            ${x.ratio!=null?'<small>覆盖 '+fmt(100*x.ratio)+'%</small>':''}
+            ${v?'<small>概率 '+pct(x.p)+'</small><small>'+(x.p?'约 '+fmt(1/x.p)+' 只':'不可达')+'</small>':''}
+        </div>`).join('')}</div>
+        <footer>${v?((editing?'':'下一只 · ')+(lockNames[lock]||'按大仓锁金分布估算')+' · 同等或更高效率的概率，期望非保底。')+'<br>':''}${tips.map(esc).join(' · ')}
+        <br>参考土王智商高通用版 · 50/60 看前三格，70 看前四格。归档以你的选择为准。</footer></section>`;
+}
+    function entry(item,compact=false){
+        if(isTrainingOnlyGraduationEntry(item))return '';
+        const meta=defaults(item);
+        const text=(meta.mode==='exact'?'精确':'模糊')+(meta.owned==='released'?' · 已放生':'');
+        if(compact)return '<small style="display:block;color:#136e68;font-size:10px">'+text+'</small>';
+        return '<button type="button" class="pa-btn" data-doc="'+esc(item.id)+'" onclick="FishPanels.byId(this.dataset.doc)">'+text+' · 个体评价 ›</button>';
+    }
+    function byId(id){
+        const d=docById(id);
+        if(!d)return;
+        closeGraduationDexBoxDetail();
+        const name=d.appraisal?.linkedName||d.capture.name;
+        open(name);
+        const row=index.get(key(name));
+        const s=row?.slots.find(t=>String(t.doc?.id)===id);
+        if(row)edit(row,s||{doc:d,result:d.capture.result,extra:true});
+    }
+    function promote(doc){
+        if(doc.appraisal?.mode!=='rough'||!complete(doc.capture))return;
+        doc.appraisal={...doc.appraisal,mode:'exact',level:doc.appraisal.level==='unknown'?'auto':doc.appraisal.level,
+            combo:doc.capture.foodCombo,updated:Date.now()};
+    }
+    return {open,card,placeholders,reindex,live,report,makeIndex,entry,byId,promote};
+
 })();
 </script>
 </body>
