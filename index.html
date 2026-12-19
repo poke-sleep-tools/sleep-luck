@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.17</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.18</title>
     <script>
         // 仅本次导航绕过旧页面缓存，不把刷新参数留在分享链接中。
         function refreshSite() {
@@ -206,7 +206,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
                         <div class="inline-flex items-center gap-2 whitespace-nowrap">
-                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.17</span>
+                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.18</span>
                             <button type="button" id="site-refresh" onclick="refreshSite()" title="重新加载最新版本"
                                 class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-400/20 active:bg-cyan-400/30 focus-visible:outline-cyan-300">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1050,6 +1050,7 @@
                     <button type="button" onclick="SnorlaxEnergyTimeline.open()" class="px-3 py-1.5 rounded-xl font-bold text-xs transition bg-emerald-100 text-emerald-800 shadow-sm flex items-center gap-1 hover:bg-emerald-200"><i class="fa-solid fa-chart-line"></i> ⚡ 能量时间轴</button>
                     <button type="button" onclick="openWeeklySleepRewardsModal()" class="px-3 py-1.5 rounded-xl font-bold text-xs transition bg-violet-100 text-violet-800 shadow-sm flex items-center gap-1 hover:bg-violet-200"><i class="fa-solid fa-gem"></i> 每周梦碎与研究经验</button>
                     <button type="button" onclick="openPokemonSkillLedgerModal()" class="px-3 py-1.5 rounded-xl font-bold text-xs transition bg-cyan-100 text-cyan-800 shadow-sm flex items-center gap-1 hover:bg-cyan-200"><i class="fa-solid fa-bolt"></i> 技能发动实录</button>
+                    <button type="button" onclick="openCandyNotebook()" class="px-3 py-1.5 rounded-xl font-bold text-xs bg-rose-100 text-rose-900 hover:bg-rose-200">📓 死亡笔记</button>
                     <button onclick="openSleepEncounterPlannerModal()" class="px-3 py-1.5 rounded-xl font-bold text-xs transition bg-teal-100 text-teal-900 shadow-sm flex items-center gap-1 hover:bg-teal-200" title="按岛屿、能量、睡眠分数与类型计算各宝可梦的遇见期望，并分析目标宝可梦适合的岛屿和能量区间">
                         <i class="fa-solid fa-binoculars text-teal-700"></i> 🔭 宝可梦狙击
                     </button>
@@ -1841,8 +1842,9 @@ function isPokemonSkillLedgerLog(log) {
     return log?.type === 'skill_ledger_profile' || log?.type === 'skill_ledger_week' || log?.type === 'skill_ledger_event';
 }
 
+function isCandyNote(log){return ['candy_gift','candy_friend','candy_rules'].includes(log?.type);}
 function isHistorySystemLog(log) {
-    return isPokemonSkillLedgerLog(log) || isSleepResearchLog(log) || isBallPlannerStateLog(log) || isDrySpellAnalysisStateLog(log) ||
+    return isCandyNote(log) || isPokemonSkillLedgerLog(log) || isSleepResearchLog(log) || isBallPlannerStateLog(log) || isDrySpellAnalysisStateLog(log) ||
         isTrainingPlannerStateLog(log) || isMealPrepPlannerStateLog(log) ||
         isSleepTypeRecordLog(log) || isSleepTypePlannerStateLog(log) || isEncounterStatisticsLog(log) ||
         log?.type === 'snorlax_energy_point' || log?.type === 'snorlax_energy_settings' ||
@@ -4489,7 +4491,7 @@ function mergeSleepResearchWithMeta(research, date, session) {
 
 function normalizeSleepResearchLogInPlace(log) {
     // 技能实录的 date 是统计归属日，不绑定睡眠研究。
-    if (log?.type === 'skill_ledger_event' || log?.type === 'skill_ledger_week' || log?.type === 'skill_ledger_profile') return log;
+    if (isCandyNote(log) || log?.type === 'skill_ledger_event' || log?.type === 'skill_ledger_week' || log?.type === 'skill_ledger_profile') return log;
     // 每周收益是独立流水：觉次是它自己的编号，不生成睡眠研究关联。
     if (!log || isHistoryDeleteMarker(log) || log.type === 'weekly_sleep_reward' || log.type === 'weekly_cuisine_type' || log.type === 'weekend_camp_plan' || log.type === 'history_split_lab_plan' || log.type === 'history_split_day_confirmed' || log.type === 'history_split_day_skip' || log.type === 'tool_settings') return log;
     if (log.date) log.date = normalizeSleepResearchDateValue(log.date);
@@ -10381,6 +10383,7 @@ async function signOutUser() {
 }
 
 function updateAuthUI() {
+    document.getElementById('cn-book')?.close();
     window.desktopPins?.resetAccount();
     const authForm = document.getElementById('auth-form');
     const logoutBtn = document.getElementById('logout-btn');
@@ -35357,6 +35360,7 @@ function openSleepSplitPlannerModal() {
         { id: 'snorlaxEnergy', group: 'sleep', label: '能量时间轴', desc: '记录能量、按起床时间倒推、查每周折线', icon: 'fa-chart-line', tone: 'bg-emerald-50 text-emerald-700', action: 'openSnorlaxEnergyTimelineModal' },
         { id: 'weeklySleepRewards', group: 'sleep', label: '每周梦碎与研究经验', desc: '按觉记录梦碎与经验、查看周累计和趋势', icon: 'fa-gem', tone: 'bg-violet-50 text-violet-700', action: 'openWeeklySleepRewardsModal' },
         { id: 'pokemonSkillLedger', group: 'sleep', label: '技能发动实录', desc: '常用个体快捷＋1，按天与周统计', icon: 'fa-bolt', tone: 'bg-cyan-50 text-cyan-700', action: 'openPokemonSkillLedgerModal' },
+        { id: 'candyNotebook', group: 'sleep', label: '死亡笔记', desc: '好友送糖记录、排行与自定义警戒', icon: 'fa-book', tone: 'bg-rose-50 text-rose-800', action: 'openCandyNotebook' },
         { id: 'sleepEncounter', group: 'sleep', label: '宝可梦狙击', desc: '遇见期望、岛屿与能量曲线', icon: 'fa-binoculars', tone: 'bg-teal-50 text-teal-800', action: 'openSleepEncounterPlannerModal' },
         { id: 'dailyReward', group: 'sleep', label: '每日奖励打卡', desc: '小日历查漏与快速补录', icon: 'fa-gift', tone: 'bg-amber-50 text-amber-800', action: 'openDailyRewardQuickModal' },
         { id: 'ballPlanner', group: 'sleep', label: '精灵球与每日奖励', desc: '库存、奖励和商店规划', icon: 'fa-baseball', tone: 'bg-sky-50 text-sky-700', action: 'openBallPlannerModal' },
@@ -38142,7 +38146,8 @@ window.desktopPins=(()=>{
     let owner=null,pins=[],active=null,drag=null,cache=null,timer=0;
     const charts=new Map([
         ['stock',{name:'建议提前库存',render:stockChart}],
-        ['cooking',{name:'料理周历',render:cookingChart}]
+        ['cooking',{name:'料理周历',render:cookingChart}],
+        ['candy',{name:'死亡笔记',render:()=>CandyBook.pin()}]
     ]);
     let cookFrame=0;
     function refreshCooking(){
@@ -38218,14 +38223,15 @@ window.desktopPins=(()=>{
     }
     function persist(){
         if(owner!==storageKey())return;
-        try{localStorage.setItem(owner,JSON.stringify(pins.map(({x,y,chart})=>({x,y,chart}))));}
+        try{localStorage.setItem(owner,JSON.stringify(pins.map(({x,y,chart,right})=>({x,y,chart,right}))));}
         catch{showToast('无法保存图钉布局，本次仍可使用');}
     }
+    const origin=p=>p.right?document.documentElement.clientWidth-wall.clientWidth:0;
     function locate(p){
         const w=wall.clientWidth,h=wall.clientHeight;
         const width=p.chart?Math.min(294,w-16):32;
         p.el.style.width=width+'px';
-        p.el.style.left=clamp(p.x*w-width/2,8,w-width-8)+'px';
+        p.el.style.left=(origin(p)+clamp(p.x*w-width/2,8,w-width-8))+'px';
         p.el.style.top=clamp(p.y*h,70,h-p.el.offsetHeight-10)+'px';
     }
     function paint(p){
@@ -38236,7 +38242,7 @@ window.desktopPins=(()=>{
         p.pin.setAttribute('aria-label',chart?`图钉 · ${chart.name}`:'空图钉 · 选择图表');
         locate(p);
     }
-    function makePin(x,y,chart=''){
+    function makePin(x,y,chart='',right=false){
         const el=document.createElement('div');
         el.className='fw-item';
         el.innerHTML=`<button type="button" class="fw-pin" aria-expanded="false" title="点击选图 · 拖动移位 · 拖回图钉盒收起">
@@ -38247,7 +38253,7 @@ window.desktopPins=(()=>{
                 <circle cx="18" cy="8" r="6.5" fill="#65b3a8" stroke="#37867b"/>
                 <path d="M15 7q1-2 3-2" stroke="#d5fff6" stroke-width="2" stroke-linecap="round"/>
             </svg></button><div class="fw-note" hidden></div>`;
-        const p={x,y,chart,el,pin:el.firstElementChild,note:el.lastElementChild};
+        const p={x,y,chart,right,el,pin:el.firstElementChild,note:el.lastElementChild};
         pins.push(p);
         wall.insertBefore(el,menu);
         paint(p);
@@ -38285,11 +38291,12 @@ window.desktopPins=(()=>{
             if(key!==p.chart)action('钉上 · '+chart.name,()=>setChart(key));
         }
         if(p.chart)action('摘下图表，保留图钉',()=>setChart(''));
+        action(p.right?'移到左侧':'移到右侧',()=>{p.right=!p.right;locate(p);persist();});
         action('放回图钉盒',()=>putBack(p));
         menu.hidden=false;
         const rect=p.pin.getBoundingClientRect();
-        menu.style.left=clamp(rect.left+16-menu.offsetWidth/2,6,wall.clientWidth-menu.offsetWidth-6)+'px';
-        menu.style.top=(rect.bottom+menu.offsetHeight+6<=wall.clientHeight?rect.bottom:rect.top-menu.offsetHeight)+'px';
+        menu.style.left=origin(p)+clamp(rect.left-origin(p)+16-menu.offsetWidth/2,6,wall.clientWidth-menu.offsetWidth-6)+'px';
+        menu.style.top=clamp(rect.bottom+menu.offsetHeight+6<=wall.clientHeight?rect.bottom:rect.top-menu.offsetHeight,6,wall.clientHeight-menu.offsetHeight-6)+'px';
     }
     function take(){
         let y=105;
@@ -38314,7 +38321,7 @@ window.desktopPins=(()=>{
         if(wall.hidden)return;
         wall.classList.toggle('compact',width<156);
         wall.style.width=width+'px';
-        pins.forEach(p=>wasHidden&&p.chart==='cooking'?paint(p):locate(p));
+        pins.forEach(p=>wasHidden&&p.chart?paint(p):locate(p));
         requestStock();
     }
     function ready(){
@@ -38326,7 +38333,7 @@ window.desktopPins=(()=>{
         if(!Array.isArray(data))return;
         for(const p of data){
             if(!Number.isFinite(p?.x)||!Number.isFinite(p?.y))continue;
-            makePin(clamp(p.x,0,1),clamp(p.y,0,1),charts.has(p.chart)?p.chart:'');
+            makePin(clamp(p.x,0,1),clamp(p.y,0,1),charts.has(p.chart)?p.chart:'',p.right===true);
         }
         requestStock();
     }
@@ -38355,7 +38362,7 @@ window.desktopPins=(()=>{
         const p=pins.find(p=>p.pin===button);
         const r=button.getBoundingClientRect();
         drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:r.left+16-e.clientX,dy:r.top-e.clientY,
-            p,newPin:button===box,original:p&&{x:p.x,y:p.y}};
+            p,newPin:button===box,original:p&&{x:p.x,y:p.y,right:p.right}};
         button.setPointerCapture(e.pointerId);
     });
     wall.addEventListener('pointermove',e=>{
@@ -38368,9 +38375,11 @@ window.desktopPins=(()=>{
             drag.p.el.style.zIndex='2';
         }
         const p=drag.p;
-        p.x=clamp((e.clientX+drag.dx)/wall.clientWidth,0,1);
+        p.right=e.clientX>document.documentElement.clientWidth/2;
+        p.x=clamp((e.clientX+drag.dx-origin(p))/wall.clientWidth,0,1);
         p.y=clamp((e.clientY+drag.dy)/wall.clientHeight,0,1);
         locate(p);
+        p.el.style.left=clamp(e.clientX+drag.dx-p.el.offsetWidth/2,0,document.documentElement.clientWidth-p.el.offsetWidth)+'px';
         box.classList.toggle('collect',hitBox(e));
     });
     wall.addEventListener('pointerup',e=>{
@@ -38378,7 +38387,7 @@ window.desktopPins=(()=>{
         const {p,newPin,moved}=drag;
         finishDrag();
         if(!moved)return;
-        p.el.style.zIndex='';
+        p.el.style.zIndex='';locate(p);
         ignoreClick=true;
         if(hitBox(e))putBack(p);
         else{
@@ -38405,7 +38414,7 @@ window.desktopPins=(()=>{
         if(!p||!delta)return;
         e.preventDefault();dismiss();
         const r=p.pin.getBoundingClientRect();
-        p.x=clamp((r.left+16+delta[0]*12)/wall.clientWidth,0,1);
+        p.x=clamp((r.left-origin(p)+16+delta[0]*12)/wall.clientWidth,0,1);
         p.y=clamp((r.top+delta[1]*12)/wall.clientHeight,0,1);
         locate(p);persist();
     });
@@ -38426,7 +38435,331 @@ window.desktopPins=(()=>{
     function cookingWeeks(){
         return new Set(pins.filter(p=>p.chart==='cooking').map(p=>p.loadedWeek));
     }
-    return {resetAccount,ready,invalidate,publish,refreshCooking,cookingWeeks};
+    function refreshCandy(){if(!wall.hidden&&owner===storageKey())for(const p of pins)if(p.chart==='candy')locate(p);}
+    return {resetAccount,ready,invalidate,publish,refreshCooking,refreshCandy,cookingWeeks};
+})();
+</script>
+<style>
+#fish-wall{overflow:visible}
+#fish-wall .fw-menu{max-height:calc(100vh - 16px);overflow:auto}
+#cn-book{position:fixed;inset:0;margin:auto;border:0;padding:0;width:min(820px,96vw);max-height:92dvh;border-radius:20px;background:#f5f5f8;color:#273044;overscroll-behavior:contain}
+#cn-book::backdrop{background:#10152899}
+#cn-book header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:#30283c;color:white;font-size:20px}
+#cn-book section{margin:12px;padding:16px;border:1px solid #e7e4ea;background:white;border-radius:15px}
+#cn-book h3,#cn-book summary{font-weight:800;font-size:16px;margin:12px 0 6px}
+#cn-book h3:first-child,#cn-book summary{margin:0}
+#cn-book summary{cursor:pointer}
+.cn{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.cn small,.cn p{font-size:12px;color:#697383}
+.cn .cn-face{width:32px;height:32px;object-fit:contain;vertical-align:middle;display:inline-block}
+.cn .cn-face.hidden{display:none}
+.cn .cn-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.cn label{position:relative;font-size:12px;font-weight:650}
+.cn input:not([type=checkbox]),.cn select{background:white;border:1px solid #d9dce6;border-radius:9px;max-width:100%;min-width:0;padding:7px;color:#222e40;font-size:13px}
+.cn .cn-entry input{display:block;width:100%}
+.cn .cn-info,.cn .cn-wide{grid-column:1/-1}
+.cn .cn-info:empty{display:none}
+.cn .cn-flex{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:6px 0}
+#cn-book button,#fish-wall .cn button{font:600 12px/1.5 system-ui;color:#6f4157;background:#f8eff4;border-radius:8px;padding:6px 9px;margin:0;max-width:100%}
+#cn-book button:hover,#fish-wall .cn button:hover{box-shadow:inset 0 0 0 1px #ba8eac}
+#cn-book button.cn-main,#fish-wall .cn button.cn-main{background:#75405d;color:white}
+.cn .cn-suggest{position:absolute;left:0;right:0;top:100%;border:1px solid #eee;background:white;border-radius:10px;padding:4px;max-height:165px;overflow:auto;z-index:3;box-shadow:0 6px 18px #22334420}
+.cn .cn-suggest button{display:block;width:100%;text-align:left}
+.cn .cn-tag{display:inline-block;border-radius:6px;padding:1px 5px;font-size:11px;font-weight:700}
+.cn .gone{color:#465365;background:#e4e8ec}
+.cn .red{color:#b21b42;background:#ffe1e7}
+.cn .yellow{color:#895806;background:#fff0bc}
+.cn .cn-rule input[type=number]{width:65px}
+.cn .cn-count{padding:10px 12px;background:#f8eff4;color:#75405d;border-radius:10px;font-weight:bold}
+.cn .cn-row{border-top:1px solid #efedf1;padding:7px 0}
+.cn .cn-rank,.cn .cn-candy{max-height:285px;overflow:auto}
+#fish-wall .cn-entry{grid-template-columns:minmax(0,1fr);gap:5px}
+#fish-wall .cn-entry input{padding:5px;font-size:12px}
+#fish-wall .cn-recent{font-size:12px}
+@media(max-width:560px){.cn .cn-entry{grid-template-columns:minmax(0,1fr)}#cn-book section{margin:6px;padding:11px}.cn .cn-entry input{font-size:16px}}
+</style>
+<datalist id="cn-islands"></datalist>
+<script>
+function openCandyNotebook(){CandyBook.open();}
+const CandyBook=(()=>{
+    const esc=escapeHtml, $=(el,s)=>el.querySelector(s);
+    const islands={'1':'萌绿之岛','2':'天青沙滩','3':'灰褐洞窟','4':'白花雪原','5':'宝蓝湖畔','6':'黄金旧发电厂','7':'琥珀峡谷',ex1:'萌绿之岛 EX',ex2:'天青沙滩 EX'};
+    const defaults=[{level:'yellow',period:'days',days:7,n:3},{level:'red',period:'days',days:30,n:8}];
+    const local=d=>new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    function day(at){
+        const d=new Date(at);
+        return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()-(d.getHours()<4?1:0))/86400000);
+    }
+    function read(){
+        const markers=getHistoryDeleteMarkerMap(),gone=new Set(),items=[];
+        let rules=defaults;
+        for(const r of historyLogs){
+            if(!isCandyNote(r)||isHistoryRecordDeletedByMarker(r,markers))continue;
+            if(r.type==='candy_rules'&&Array.isArray(r.rules))rules=r.rules;
+            if(r.type==='candy_friend'&&r.deleted)gone.add(r.friend);
+            if(r.type==='candy_gift'&&r.friend&&r.mon&&Number.isFinite(r.at))items.push(r);
+        }
+        items.sort((a,b)=>b.at-a.at);
+        const friends=new Map(),now=Date.now(),d=day(now),monday=d-((d+3)%7);
+        for(const r of items){
+            if(!friends.has(r.friend))friends.set(r.friend,[]);
+            friends.get(r.friend).push(r);
+        }
+        for(const f of gone)if(!friends.has(f))friends.set(f,[]);
+        function info(f){
+            const rows=friends.get(f)||[],count=start=>rows.filter(r=>r.at<=now&&day(r.at)>=start).length;
+            const week=count(monday),month=count(d-29),all=rows.length;
+            const triggers=rules.filter(r=>r.enabled!==false&&(r.period==='week'?week:r.period==='all'?all:count(d-r.days+1))>=r.n);
+            const status=gone.has(f)?'gone':triggers.some(r=>r.level==='red')?'red':triggers.length?'yellow':'ok';
+            const reason=triggers.map(r=>(r.period==='week'?'本周':r.period==='all'?'累计':`近${r.days}天`)+` ≥ ${r.n} 次`).join('；');
+            const badge=status==='ok'?'':`<span class="cn-tag ${status}" title="${status==='gone'?'仅标记，不删除记录':esc(reason)}">${{gone:'已删除',red:'红色警告',yellow:'黄色注意'}[status]}</span>`;
+            return {week,month,all,badge,reason,status,last:rows[0]?.at};
+        }
+        return {items,friends,gone,info,rules,monday,d};
+    }
+    function write(row,remove=false){
+        const old=historyLogs.find(r=>r.id===row.id);
+        if(remove)replaceHistoryDeleteMarker(row.id);
+        historyLogs=historyLogs.filter(r=>r.id!==row.id);
+        if(!remove)historyLogs.push({...row,updatedAt:new Date(Math.max(Date.now(),(getHistoryLogMergeTime(old)||0)+1)).toISOString()});
+        saveHistoryToLocal();
+        refresh();
+    }
+    const portrait=name=>getPokemonSpriteHtml(name,false,'cn-face','cn-face');
+    function form(){
+        return `<form class="cn-entry" autocomplete="off">
+            <label>好友名<input name="friend" required maxlength="64" placeholder="输入或查找昵称"><span class="cn-suggest" hidden></span></label>
+            <label>宝可梦糖果<input name="mon" required maxlength="60" placeholder="名称或简称"><span class="cn-suggest" hidden></span></label>
+            <div class="cn-info"></div>
+            <label>送糖时间 · 本机<input name="when" type="datetime-local" value="${local(new Date())}"></label>
+            <label>岛屿（选填）<input name="island" list="cn-islands" placeholder="1–7 / ex1 / ex2"><small></small></label>
+            <label class="cn-wide">备注（选填）<input name="memo" maxlength="500" placeholder="写点什么…"></label>
+            <div class="cn-wide cn-flex"><button class="cn-main" type="submit">记一笔</button><button type="reset">重置</button><small role="status"></small></div>
+        </form>`;
+    }
+    document.getElementById('cn-islands').innerHTML=Object.entries(islands).map(([key,name])=>`<option value="${key}">${name}</option>`).join('');
+    let names;
+    function pokemon(q){
+        if(!names){
+            names=new Map();
+            for(const [key,v] of Object.entries(pokemonDictionary))if(v.standard)names.set(key.toLowerCase(),v.standard);
+            for(const m of POKEMON_INGREDIENT_DEX)if(m.name&&!names.has(m.name.toLowerCase()))names.set(m.name.toLowerCase(),m.name);
+        }
+        return names.get(q.toLowerCase());
+    }
+    function preview(f,s){
+        const friend=f.elements.friend.value.trim(),mon=pokemon(f.elements.mon.value.trim()),i=s.info(friend);
+        $(f,'.cn-info').innerHTML=(mon?portrait(mon)+esc(mon)+' ':'')+(s.friends.has(friend)?`${i.badge} 本周 ${i.week} · 累计 ${i.all}${i.last?' · 上次 '+local(new Date(i.last)).slice(5).replace('T',' '):''}`:'');
+        f.elements.island.nextElementSibling.textContent=islands[f.elements.island.value.trim().toLowerCase()]||'';
+    }
+    function suggest(input){
+        const f=input.form,s=read(),q=input.value.trim().toLowerCase(),box=input.nextElementSibling;
+        preview(f,s);
+        if(!['mon','friend'].includes(input.name))return;
+        const friend=input.name==='friend';
+        const list=friend?[...s.friends.keys()].filter(n=>n.toLowerCase().includes(q)).sort((a,b)=>Number(s.gone.has(a))-Number(s.gone.has(b))):
+            q?[...new Set([...names].filter(([k,n])=>k.includes(q)||n.toLowerCase().includes(q)).map(x=>x[1]))]:[];
+        box.innerHTML=list.slice(0,12).map(n=>`<button type="button" data-fill="${esc(n)}">${friend?'':portrait(n)}${esc(n)} ${friend?s.info(n).badge:''}</button>`).join('');
+        box.hidden=!list.length;
+    }
+    function reset(f){
+        f.reset();delete f.dataset.edit;delete f.dataset.manual;
+        f.elements.when.value=local(new Date());
+        $(f,'.cn-main').textContent='记一笔';
+        $(f,'[role=status]').textContent='';
+        preview(f,read());
+    }
+    function submit(f){
+        if(f.closest('dialog')&&owner!==getHistoryStorageKey())return modal.close();
+        const v=Object.fromEntries(new FormData(f)),friend=v.friend.trim(),mon=pokemon(v.mon.trim()),island=v.island.trim().toLowerCase();
+        const hint=$(f,'[role=status]'),id=f.dataset.edit;
+        const at=f.dataset.manual||id?Date.parse(v.when):Date.now();
+        if(!friend||!mon||!Number.isFinite(at)||at>Date.now()||(island&&!Object.hasOwn(islands,island))){
+            hint.textContent=!friend?'请填写昵称':!mon?'请从提示中选择宝可梦':island&&!Object.hasOwn(islands,island)?'岛屿填 1–7、ex1 或 ex2':'请选择有效的过去时间';return;
+        }
+        if(!id&&read().gone.has(friend)&&!confirm('该好友已标记为已删除，仍要添加记录吗？'))return;
+        write({id:id||'candy_gift_'+Date.now()+'_'+Math.random().toString(36).slice(2),type:'candy_gift',friend,mon,island,at,memo:v.memo.trim()});
+        reset(f);hint.textContent=id?'已更新':'已记录';
+    }
+    let modal,owner,timer,limit=40;
+    const dateText=at=>local(new Date(at)).replace('T',' ');
+    const islandText=code=>islands[code]?`${esc(code.toUpperCase())} · ${islands[code]}`:'';
+    function recent(s){
+        return s.items.slice(0,3).map(r=>`<div class="cn-row"><b>${esc(r.friend)}</b> ${s.info(r.friend).badge}<br>${esc(r.mon)} · ${dateText(r.at).slice(5)}</div>`).join('')||'<small>还没有送糖记录</small>';
+    }
+    function pin(){
+        if(historyLargeStorageHydratedKey!==getHistoryStorageKey()){
+            void ensureHistoryLargeStorageReady().then(r=>{if(r.ok)refresh();});
+        }
+        return `<div class="cn"><div class="fw-title"><b>死亡笔记</b><button data-book>全部记录 ›</button></div>${form()}<div class="cn-recent">${recent(read())}</div></div>`;
+    }
+    function rule(r){
+        return `<div class="cn-rule cn-flex" data-level="${r.level==='red'?'red':'yellow'}">
+        <label><input type="checkbox" ${r.enabled===false?'':'checked'}> 启用</label>
+        <select aria-label="警戒周期">${[['week','本周'],['days','最近 N 天'],['all','累计']].map(([v,k])=>`<option value="${v}" ${r.period===v?'selected':''}>${k}</option>`).join('')}</select>
+        <span ${r.period==='days'?'':'hidden'}><input type="number" min="1" max="36500" aria-label="天数" value="${+r.days||7}" required> 天</span>
+        ≥ <input type="number" min="1" aria-label="次数" value="${+r.n||1}" required> 次
+        <button type="button" data-remove>移除</button></div>`;
+    }
+    function rules(s){
+        return `<details><summary>警戒设置 · 黄 / 红</summary><p>每天凌晨 4 点切日，本周从周一开始。最近 N 天含今天。任一规则命中即提醒，红色优先。取消勾选可停用，警戒不受下方筛选影响。</p><form id="cn-rules">
+        ${['yellow','red'].map(level=>`<div><span class="cn-tag ${level}">${level==='red'?'红色警告':'黄色注意'}</span>
+        <button type="button" data-add="${level}">＋ 添加规则</button>${s.rules.filter(r=>r.level===level).map(rule).join('')}</div>`).join('')}
+        <button class="cn-main">保存规则</button> <small role="status"></small></form></details>`;
+    }
+    function tally(rows,key){
+        const counts=new Map();
+        for(const r of rows)counts.set(r[key],(counts.get(r[key])||0)+1);
+        return [...counts].sort((a,b)=>b[1]-a[1]);
+    }
+    function render(s){
+        const f=$(modal,'#cn-filter').elements;
+        const options=(el,arr,first,fmt)=>{
+            const v=el.value;
+            el.innerHTML=`<option value="">${first}</option>`+arr.map(n=>`<option value="${esc(n)}">${esc(fmt(n))}</option>`).join('');
+            if(arr.includes(v))el.value=v;
+        };
+        options(f.friend,[...s.friends.keys()],'全部好友',n=>n+(s.gone.has(n)?'（已删除）':''));
+        options(f.mon,[...new Set(s.items.map(r=>r.mon))],'全部糖果',n=>n);
+        const start=f.start.value?Date.parse(f.start.value)/86400000:-Infinity,end=f.end.value?Date.parse(f.end.value)/86400000:Infinity;
+        const rows=s.items.filter(r=>day(r.at)>=start&&day(r.at)<=end&&(!f.friend.value||f.friend.value===r.friend)&&(!f.mon.value||f.mon.value===r.mon)&&(!f.island.value||f.island.value===r.island)&&(f.gone.checked||!s.gone.has(r.friend)));
+        const rank=tally(rows,'friend'),candy=tally(rows,'mon');
+        $(modal,'.cn-count').textContent=`${rows.length} 笔 · ${rank.length} 位好友 · 其中已删除 ${rank.filter(([n])=>s.gone.has(n)).length} 位`;
+        if(f.gone.checked&&!f.mon.value&&!f.island.value&&!f.start.value&&!f.end.value)for(const n of s.gone)if(!s.friends.get(n).length&&(!f.friend.value||n===f.friend.value))rank.push([n,0]);
+        $(modal,'.cn-rank').innerHTML=rank.map(([n,count])=>{
+            const i=s.info(n);
+            return `<div class="cn-row"><div class="cn-flex"><button data-friend="${esc(n)}">${esc(n)}</button>${i.badge}<b>${count} 次</b>
+            <button data-mark="${esc(n)}">${s.gone.has(n)?'撤销已删除':'标记已删除'}</button></div>
+            <small>本周 ${i.week} · 近30天 ${i.month} · 累计 ${i.all}${i.last?' · 最近 '+dateText(i.last):''}</small>
+            ${i.reason&&!s.gone.has(n)?`<p>触发：${esc(i.reason)}</p>`:''}</div>`;
+        }).join('')||'暂无记录';
+        $(modal,'.cn-candy').innerHTML=candy.map(([n,count])=>`<button data-mon="${esc(n)}">${portrait(n)}${esc(n)} · ${count}</button>`).join('')||'暂无记录';
+        $(modal,'.cn-history').innerHTML=rows.slice(0,limit).map(r=>`<div class="cn-row"><div class="cn-flex"><b>${esc(r.friend)}</b>${s.info(r.friend).badge}${portrait(r.mon)}${esc(r.mon)}糖果 <small>${dateText(r.at)} ${islandText(r.island)}</small>
+            <button data-edit="${esc(r.id)}">编辑</button><button data-delete="${esc(r.id)}">删除</button></div>${r.memo?`<p>${esc(r.memo)}</p>`:''}</div>`).join('')+(rows.length>limit?'<button data-more>更多记录</button>':'')||'暂无记录';
+    }
+    function refresh(){
+        const s=read();
+        if(modal?.open&&owner===getHistoryStorageKey())render(s);
+        document.querySelectorAll('#fish-wall .cn-recent').forEach(el=>{el.innerHTML=recent(s);});
+        document.querySelectorAll('.cn .cn-entry').forEach(f=>preview(f,s));
+        window.desktopPins?.refreshCandy();
+    }
+    function open(){
+        if(modal?.open)return;
+        owner=getHistoryStorageKey();limit=40;
+        modal=document.createElement('dialog');modal.className='cn';modal.id='cn-book';
+        document.body.append(modal);
+        modal.innerHTML='<header><b>死亡笔记</b><button data-close>关闭</button></header><section>加载记录中…</section>';
+        modal.onclose=()=>{if(el===modal)clearInterval(timer);el.remove();};
+        modal.showModal();
+        const el=modal;
+        ensureHistoryLargeStorageReady().then(result=>{
+            if(el!==modal||!el.open||owner!==getHistoryStorageKey())return;
+            if(!result.ok){$(el,'section').textContent='历史库未完整读取，请稍后重新打开';return;}
+            $(el,'section').outerHTML=`<section><h3>记一笔送糖</h3><p>按完整昵称区分好友，同名请加后缀。${currentCloudUser?'随账号历史同步。':'访客仅存本机。'}</p>${form()}</section>
+            <section>${rules(read())}</section><section><h3>统计与历史</h3>
+            <form id="cn-filter" class="cn-flex"><select name="friend" aria-label="筛选好友"></select><select name="mon" aria-label="筛选宝可梦"></select>
+            <select name="island" aria-label="筛选岛屿"><option value="">全部岛屿</option>${Object.keys(islands).map(k=>`<option value="${k}">${islandText(k)}</option>`).join('')}</select>
+            <label>游戏日 <input type="date" name="start"></label><label>至 <input type="date" name="end"></label>
+            <label><input type="checkbox" name="gone" checked> 包含已删除</label><button type="reset">清空筛选</button></form>
+            <div class="cn-count"></div><h3>好友排行</h3><p>点击昵称查看记录。次数按筛选统计，下方本周、近30天及累计为该好友完整记录。</p><div class="cn-rank"></div>
+            <h3>糖果排行</h3><div class="cn-candy cn-flex"></div><h3>送糖历史</h3><div class="cn-history"></div></section>`;
+            refresh();
+        });
+        timer=setInterval(()=>{
+            if(owner!==getHistoryStorageKey()){el.close();return;}
+            if($(el,'#cn-filter')){
+                const entry=$(el,'.cn-entry');
+                if(!entry.dataset.manual&&!entry.dataset.edit&&document.activeElement!==entry.elements.when)entry.elements.when.value=local(new Date());
+                if(el.dataset.gameDay!==String(day(Date.now()))){el.dataset.gameDay=day(Date.now());refresh();}
+            }
+        },60000);
+    }
+    function bind(root){
+        root.addEventListener('submit',e=>{
+            const f=e.target;if(!f.closest('.cn'))return;
+            e.preventDefault();
+            if(f.closest('dialog')&&owner!==getHistoryStorageKey())return modal.close();
+            if(f.id==='cn-rules'){
+                const rows=[...f.querySelectorAll('.cn-rule')].map(el=>{
+                    const [enabled,days,n]=el.querySelectorAll('input');
+                    return {level:el.dataset.level,enabled:enabled.checked,days:+days.value,n:+n.value,period:$(el,'select').value};
+                });
+                write({type:'candy_rules',id:'candy_rules',rules:rows});
+                $(f,'[role=status]').textContent='规则已保存';
+            }else if(f.matches('.cn-entry'))submit(f);
+        });
+        root.addEventListener('reset',e=>{
+            if(e.target.id==='cn-filter')setTimeout(()=>{if(modal.open){for(const x of e.target.querySelectorAll('select'))x.value='';limit=40;refresh();}},0);
+        });
+        root.addEventListener('change',e=>{
+            if(e.target.closest('#cn-filter')){limit=40;refresh();}
+            if(e.target.matches('.cn-rule select')){const span=e.target.nextElementSibling;span.hidden=e.target.value!=='days';$(span,'input').disabled=span.hidden;}
+        });
+        root.addEventListener('input',e=>{
+            const x=e.target;
+            if(!x.closest('.cn-entry'))return;
+            if(x.name==='when')x.form.dataset.manual='1';
+            else suggest(x);
+        });
+        root.addEventListener('focusin',e=>{
+            if(e.target.matches('.cn-entry input[name=friend],.cn-entry input[name=mon]'))suggest(e.target);
+        });
+        root.addEventListener('focusout',e=>{
+            const label=e.target.closest('.cn-entry label');
+            if(label&&!label.contains(e.relatedTarget))label.querySelectorAll('.cn-suggest').forEach(b=>b.hidden=true);
+        });
+    }
+    bind(document);
+    document.addEventListener('mousedown',e=>{if(e.target.closest('.cn-suggest button'))e.preventDefault();});
+    setInterval(()=>{
+        const forms=document.querySelectorAll('#fish-wall .cn-entry');
+        if(!forms.length||document.getElementById('fish-wall').hidden)return;
+        for(const f of forms){
+            if(!f.dataset.manual&&document.activeElement!==f.elements.when)f.elements.when.value=local(new Date());
+        }
+        if(!modal?.open)refresh();
+    },60000);
+    document.addEventListener('click',e=>{
+        const b=e.target.closest('.cn button');
+        if(!b)return;
+        const a=b.dataset,f=b.form;
+        if(b.hasAttribute('data-close'))return modal.close();
+        if(b.hasAttribute('data-book'))return open();
+        if(a.fill){
+            const box=b.parentElement,input=box.previousElementSibling;
+            input.value=a.fill;box.hidden=true;preview(input.form,read());return;
+        }
+        if(f?.matches('.cn-entry')&&b.type==='reset'){e.preventDefault();return reset(f);}
+        if(!modal?.contains(b)||owner!==getHistoryStorageKey())return;
+        if(a.add)b.parentElement.insertAdjacentHTML('beforeend',rule({level:a.add,period:'week',n:2}));
+        if(b.hasAttribute('data-remove'))b.closest('.cn-rule').remove();
+        const s=read(),filter=$(modal,'#cn-filter');
+        if(a.friend||a.mon){
+            filter.elements[a.friend?'friend':'mon'].value=a.friend||a.mon;
+            limit=40;render(s);$(modal,'.cn-history').scrollIntoView({block:'nearest'});
+        }
+        if(a.mark){
+            const deleted=!s.gone.has(a.mark);
+            if(deleted&&!confirm(`将「${a.mark}」标记为已删除？只做标记，保留全部记录。`))return;
+            write({type:'candy_friend',id:'candy_friend_'+encodeURIComponent(a.mark),friend:a.mark,deleted});
+        }
+        if(b.hasAttribute('data-more')){limit+=40;render(s);}
+        const r=s.items.find(x=>x.id===(a.edit||a.delete));
+        if(r&&a.edit){
+            const entry=$(modal,'.cn-entry');
+            reset(entry);entry.dataset.edit=r.id;
+            for(const k of ['friend','mon','memo','island'])entry.elements[k].value=r[k]||'';
+            entry.elements.when.value=local(new Date(r.at));$(entry,'.cn-main').textContent='保存修改';
+            preview(entry,s);modal.scrollTop=0;
+        }
+        if(r&&a.delete&&confirm(`删除 ${r.friend} · ${r.mon} 这笔送糖记录？`)){
+            const entry=$(modal,'.cn-entry');
+            if(entry.dataset.edit===r.id)reset(entry);
+            write(r,true);
+        }
+    });
+    return {pin,open,refresh};
 })();
 </script>
 </body>
