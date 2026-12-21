@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.18.18</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.21.1</title>
     <script>
         // 仅本次导航绕过旧页面缓存，不把刷新参数留在分享链接中。
         function refreshSite() {
@@ -206,7 +206,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
                         <div class="inline-flex items-center gap-2 whitespace-nowrap">
-                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.18.18</span>
+                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.21.1</span>
                             <button type="button" id="site-refresh" onclick="refreshSite()" title="重新加载最新版本"
                                 class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-400/20 active:bg-cyan-400/30 focus-visible:outline-cyan-300">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -7501,6 +7501,10 @@ function normalizePlayerBox() {
         // RaenonX 2026-12-07：洗翠卡蒂狗进化链，岩石属性，食材为香草／蘑菇／大豆。
         POKEMON_INGREDIENT_ROWS.push(["7045",7045,7045,"卡蒂狗(洗翠的样子)","卡蒂狗（洗翠的樣子）","Growlithe (Hisuian Form)","skill",[6,1,2,4],[2,2,3],[11,4]]);
         POKEMON_INGREDIENT_ROWS.push(["7046",7046,7045,"风速狗(洗翠的样子)","風速狗（洗翠的樣子）","Arcanine (Hisuian Form)","skill",[6,1,2,4],[2,2,3],[11,4]]);
+        POKEMON_INGREDIENT_ROWS.push(
+            ["872",872,872,"雪吞虫","雪吞蟲","Snom","skill",[17,1,2,4],[20,3,5],[9,5]],
+            ["873",873,872,"雪绒蛾","雪絨蛾","Frosmoth","skill",[17,1,2,4],[20,3,5],[9,5]],
+            ["9009",9009,9009,"利欧路(佳节)","利歐路（佳節）","Riolu (Holiday)","skill",[20,1,2,4],[4,2,3],[3,4]]);
         const POKEMON_INGREDIENT_DEX=POKEMON_INGREDIENT_ROWS.map(row=>({id:String(row[0]),pokedexId:Number(row[1]),evoLineId:Number(row[2]),name:row[3],traditionalName:row[4],englishName:row[5],specialty:row[6],slots:{
             1:[{code:'A',ingredientId:row[7][0],qty:row[7][1]}],
             30:[{code:'A',ingredientId:row[7][0],qty:row[7][2]},...(row[8]?[{code:'B',ingredientId:row[8][0],qty:row[8][1]}]:[])],
@@ -7519,6 +7523,9 @@ function normalizePlayerBox() {
         function getPokemonIngredientImageUrl(ingredientId,width=128){const safeWidth=Math.max(32,Math.min(512,Number(width)||128));return'https://cdn.raenonx.cc/api/image/pks?format=webp&url=/images/ingredient/'+Number(ingredientId)+'.png&w='+safeWidth+'&q=90';}
 
         const pokemonDictionary = {
+            '雪吞虫':{standard:'雪吞虫',type:'skill',defaultLock:'none'},
+            '雪绒蛾':{standard:'雪绒蛾',type:'skill',defaultLock:'none'},
+            '利欧路(佳节)':{standard:'利欧路(佳节)',type:'skill',defaultLock:'none'},
             '绿毛虫': { standard: '绿毛虫', type: 'berry', defaultLock: 'two' }, '綠毛蟲': { standard: '绿毛虫', type: 'berry', defaultLock: 'two' },
             '铁甲蛹': { standard: '铁甲蛹', type: 'berry', defaultLock: 'two' }, '鐵甲蛹': { standard: '铁甲蛹', type: 'berry', defaultLock: 'two' },
             '巴大蝶': { standard: '巴大蝶', type: 'berry', defaultLock: 'two' },
@@ -7727,6 +7734,7 @@ function normalizePlayerBox() {
             }
         });
         for(const [standard,aliases] of [
+            ['利欧路(佳节)',['利欧路（佳节）','圣诞利欧路','帽子利欧路','红帽利欧路','佳节利欧路']],
             ['卡蒂狗(洗翠的样子)',['卡蒂狗（洗翠的样子）','洗翠卡蒂狗','卡蒂狗洗翠','Hisuian Growlithe','growlithe-hisui']],
             ['风速狗(洗翠的样子)',['风速狗（洗翠的样子）','洗翠风速狗','洗翠風速狗','风速狗洗翠','風速狗洗翠','Hisuian Arcanine','arcanine-hisui']]
         ])for(const alias of aliases)pokemonDictionary[alias]={...pokemonDictionary[standard]};
@@ -7737,6 +7745,9 @@ function normalizePlayerBox() {
 // 权重设计目标是反映常见捕捉习惯：初始型最多，进化型较少，后段进化/活动/传说更少。
 // ==========================================
 const EVOLUTION_STAGE_META = {
+    "雪吞虫": { "line":"雪吞虫","stage":0,"familySize":2 },
+    "雪绒蛾": { "line":"雪吞虫","stage":1,"familySize":2 },
+    "利欧路(佳节)": { "line":"利欧路(佳节)","stage":0,"familySize":1 },
     "卡蒂狗(洗翠的样子)": { "line": "卡蒂狗(洗翠的样子)", "stage": 0, "familySize": 2 },
     "风速狗(洗翠的样子)": { "line": "卡蒂狗(洗翠的样子)", "stage": 1, "familySize": 2 },
     "木棉球": { "line": "木棉球", "stage": 0, "familySize": 2 },
@@ -12990,6 +13001,7 @@ try {
 } catch (_) {}
 
 const POKEMON_SPRITE_SPECIAL_IDS = {
+    '利欧路(佳节)': 447,
     '卡蒂狗(洗翠的样子)': 10229,
     '风速狗(洗翠的样子)': 10230,
     '六尾(阿罗拉的样子)': 10103,
@@ -20795,6 +20807,7 @@ const TRAINING_NAP_GIFT_FLEX_CANDY_PER_WEEK = TRAINING_NAP_GIFT_UNIVERSAL_S_PER_
 const TRAINING_NAP_GIFT_TOTAL_CANDY_PER_WEEK = TRAINING_NAP_GIFT_SPECIES_CANDY_PER_WEEK + TRAINING_NAP_GIFT_FLEX_CANDY_PER_WEEK;
 const TRAINING_NAP_GIFT_SHARDS_PER_WEEK = 12000;
 const TRAINING_CANDY_GROUP_OVERRIDES = {
+    '利欧路(佳节)': '利欧路', '雪绒蛾':'雪吞虫',
     '卡蒂狗(洗翠的样子)': '卡蒂狗', '风速狗(洗翠的样子)': '卡蒂狗',
     '乌波(帕底亚的样子)': '乌波', '土王': '乌波',
     '六尾(阿罗拉的样子)': '六尾', '九尾(阿罗拉的样子)': '六尾',
@@ -28629,6 +28642,7 @@ async function calculateAndRenderWeeklyCooking() {
     EMBEDDED_PRODUCTION_ROWS.push([546,4600,0.2,3.5,7,"ingredient"]);
     EMBEDDED_PRODUCTION_ROWS.push([547,2400,0.199,3.8,7,"ingredient"]);
     EMBEDDED_PRODUCTION_ROWS.push([7045,4400,0.141,4.9,42,"skill"],[7046,2600,0.139,5.1,42,"skill"]);
+    EMBEDDED_PRODUCTION_ROWS.push([872,5800,0.154,4.6,8,"skill"],[873,3100,0.176,5.1,8,"skill"],[9009,2900,0.258,4.5,42,"skill"]);
     const EMBEDDED_RECIPE_LEVEL_ROWS = [[1,0],[2,0.02],[3,0.04],[4,0.06],[5,0.08],[6,0.09],[7,0.11],[8,0.13],[9,0.16],[10,0.18],[11,0.19],[12,0.21],[13,0.23],[14,0.24],[15,0.26],[16,0.28],[17,0.3],[18,0.31],[19,0.33],[20,0.35],[21,0.37],[22,0.4],[23,0.42],[24,0.45],[25,0.47],[26,0.5],[27,0.52],[28,0.55],[29,0.58],[30,0.61],[31,0.64],[32,0.67],[33,0.7],[34,0.74],[35,0.77],[36,0.81],[37,0.84],[38,0.88],[39,0.92],[40,0.96],[41,1],[42,1.04],[43,1.08],[44,1.13],[45,1.17],[46,1.22],[47,1.27],[48,1.32],[49,1.37],[50,1.42],[51,1.48],[52,1.53],[53,1.59],[54,1.65],[55,1.71],[56,1.77],[57,1.83],[58,1.9],[59,1.97],[60,2.03],[61,2.09],[62,2.15],[63,2.21],[64,2.27],[65,2.34],[66,2.39],[67,2.43],[68,2.48],[69,2.52],[70,2.58]];
 
     // 2026-11-16 新坚果料理；基础能量不叠加限时活动倍率。
@@ -28672,7 +28686,7 @@ async function calculateAndRenderWeeklyCooking() {
         for (const [id,type,baseStrength,ingredients] of EMBEDDED_MEAL_ROWS.filter(row=>[1026,2027,3028].includes(row[0]))) {
             if (!master.mealMap[id]) master.mealMap[id] = {id,type,baseStrength,ingredients:ingredients.map(([id,quantity])=>({id,quantity}))};
         }
-        for (const id of [546,547]) {
+        for (const id of [546,547,872,873,9009]) {
             const [,frequency,ingredientSplit,skillPercent,mainSkillId,specialty] = EMBEDDED_PRODUCTION_ROWS.find(row=>row[0]===id);
             if (!master.pokedexMap[id]) master.pokedexMap[id] = {serverSideData:{helpFrequencyBaseSec:frequency,mainSkillId,specialty}};
             if (!master.pokemonProducingParamsMap[id]) master.pokemonProducingParamsMap[id] = {ingredientSplit,skillPercent};
@@ -30002,6 +30016,7 @@ async function calculateAndRenderWeeklyCooking() {
     POKE_BERRY_ROWS.push([200,14,1],[429,14,1]);
     POKE_BERRY_ROWS.push([7045,13,1],[7046,13,1]);
     POKE_BERRY_ROWS.push([546,18,1],[547,18,1]);
+    POKE_BERRY_ROWS.push([872,6,1],[873,6,1],[9009,7,1]);
     const POKE_BERRY=new Map(POKE_BERRY_ROWS.map(row=>[Number(row[0]),{berryId:Number(row[1]),baseCount:Number(row[2])}]));
     // 给实时料理规划复用同一份树果资料，避免另抄一套后逐渐产生差异。
     window.getCookingPokemonBerryMeta=function(pokedexId){
@@ -31903,10 +31918,15 @@ function installSleepEncounterHisuianGrowlitheData(gameMap,sleepStyleModule,spoM
     // RaenonX 7045／7046；固定抽选引擎的安然=2、岩石树果=14、技能专长=3。
     const entries=[
         {id:7045,friendship:5,maxcarry:9,helpSpeed:4400,foodPer:14.1,skillPer:4.9,styles:[[962,10,98,140,4],[963,28,552,789,6],[964,51,2785,3976,9],[965,56,4032,5757,10]],unlocks:{green:[[6,1],[10,2],[11,4]],hole:[[2,1],[6,2],[12,3],[10,4]],snow:[[1,1],[5,2],[11,3],[10,4]],greenex:[[0,1],[7,2],[13,3],[15,4]],beachex:[[0,1],[7,2],[13,3],[14,4]]}},
-        {id:7046,friendship:20,maxcarry:17,helpSpeed:2600,foodPer:13.9,skillPer:5.1,styles:[[966,42,1304,1863,8],[967,61,4116,5877,10],[968,79,11309,16144,13],[969,83,15163,21646,14]],unlocks:{green:[[22,1],[26,2],[27,4]],hole:[[18,1],[22,2],[28,3],[23,4]],snow:[[17,1],[21,2],[27,3],[22,4]],greenex:[[10,1],[17,2],[25,3],[26,4]],beachex:[[10,1],[16,2],[23,3],[24,4]]}}
+        {id:7046,friendship:20,maxcarry:17,helpSpeed:2600,foodPer:13.9,skillPer:5.1,styles:[[966,42,1304,1863,8],[967,61,4116,5877,10],[968,79,11309,16144,13],[969,83,15163,21646,14]],unlocks:{green:[[22,1],[26,2],[27,4]],hole:[[18,1],[22,2],[28,3],[23,4]],snow:[[17,1],[21,2],[27,3],[22,4]],greenex:[[10,1],[17,2],[25,3],[26,4]],beachex:[[10,1],[16,2],[23,3],[24,4]]}},
+        {id:872,friendship:5,maxcarry:8,helpSpeed:5800,foodPer:15.4,skillPer:4.6,styles:[[970,10,93,148,4],[971,28,526,835,6],[972,51,2652,4213,9],[973,56,3840,6101,10]],unlocks:{green:[[6,1],[10,2],[11,4]],snow:[[1,1],[5,2],[11,3],[6,4]],greenex:[[0,1],[7,2],[13,3],[15,4]]}},
+        {id:873,friendship:20,maxcarry:16,helpSpeed:3100,foodPer:17.6,skillPer:5.1,styles:[[974,42,1251,1959,8],[975,61,3947,6180,10],[976,80,11419,17878,13],[977,83,14540,22763,14]],unlocks:{green:[[22,1],[26,2],[27,4]],snow:[[17,1],[21,2],[27,3],[22,4]],greenex:[[10,1],[17,2],[25,3],[26,4]]}},
+        // 佳节利欧路仅特殊遭遇，不加入常驻抽选池
+        {id:9009,friendship:5,maxcarry:18,helpSpeed:2900,foodPer:25.8,skillPer:4.5,styles:[[10012,5,27,75,4],[10013,23,248,735,6]],unlocks:{}}
     ];
     for(const p of entries){
-        pokedex[p.id]={id:p.id,friendship:p.friendship,sleepType:2,skillType:42,pokeType:3,berryType:14,maxcarry:p.maxcarry,helpSpeed:p.helpSpeed,foodPer:p.foodPer,skillPer:p.skillPer};
+        const ice=p.id===872||p.id===873,holiday=p.id===9009;
+        pokedex[p.id]={id:p.id,friendship:p.friendship,sleepType:ice?1:holiday?3:2,skillType:ice?8:42,pokeType:3,berryType:ice?pokedex[363].berryType:holiday?pokedex[447].berryType:14,maxcarry:p.maxcarry,helpSpeed:p.helpSpeed,foodPer:p.foodPer,skillPer:p.skillPer};
         p.styles.forEach(([internalId,spo_n,exp,shards,candys],i)=>{
             const star=i+1,id=`${p.id}-id-${star}`;
             styles[id]={pokeId:p.id,id,star,exp,shards,candys,sleepNameId:star===4?4:internalId};
@@ -32989,7 +33009,7 @@ var SnorlaxEnergyTimeline=(()=>{
     const now=()=>Date.now(),text=(t,z)=>core.wall(t,z).replace('T',' '),short=(t,z)=>core.wall(t,z).slice(5,16).replace('T',' ');
     const fmt=n=>n.toLocaleString('zh-CN'),span=n=>{const m=Math.round(n);return `${m>=60?Math.floor(m/60)+'小时':''}${m%60}分钟`;};
     let state,owner,viewDate,result,limit,timer,generation=0,ready=Promise.resolve(),syncQueue=Promise.resolve();
-    function rawLocal(){try{return JSON.parse(localStorage.getItem(owner)||'null');}catch(_){return null;}}
+    function rawLocal(key=owner){try{return JSON.parse(localStorage.getItem(key)||'null');}catch(_){return null;}}
     function read(){const raw=rawLocal();return {zone:core.zone(raw?.zone)||device(),rows:core.legacy(raw).filter(r=>r.type==='snorlax_energy_point').map(({time,energy,zone,gameWeek})=>({time,energy,zone,gameWeek})).sort((a,b)=>a.time-b.time)};}
     const active=token=>token===generation&&storage()===owner&&!!document.getElementById(id);
     function status(message){const node=get('sync-status');if(node)node.textContent=message;}
@@ -33169,7 +33189,34 @@ var SnorlaxEnergyTimeline=(()=>{
     function jump(date){try{const current=core.week(now(),state.zone).date,w=core.normalizeGameWeek(date);if(!w||w>latestGameWeek())throw Error('请选择已有实录的游戏周，或本周及更早的日期。');viewDate=w===current?null:w;limit=40;renderWeek();}catch(error){showToast(error.message);renderWeek();}}
     async function remove(time){const token=generation;if(!confirm('删除这条能量记录？同账号的其他设备也会删除这条记录。'))return;try{if(!await ready||!active(token))return;await persist({...state,rows:state.rows.filter(r=>r.time!==time)},{remove:time},token);if(active(token)){renderWeek();renderResult();}}catch(error){showToast(error.message);}}
     function carry(){if(!result||owner!==storage())return;const r=core.lookup(state.rows,result.target,state.zone,result.gameWeek).record;if(!r)return;close();openSleepSplitPlannerModal();const input=document.getElementById('sleep-split-energy');if(input){input.value=String(r.energy);renderSleepSplitPlanner();}}
-    return {open,close,changeZone,changeGameWeek,add,search,move,jump,remove,carry,sync,chartScope,pickChartNode,more:()=>{limit+=40;renderWeek();}};
+    async function quick(form){
+        const button=form.querySelector('button[type=submit]'),out=form.querySelector('output'),key=storage();
+        if(button.disabled)return;
+        button.disabled=true;
+        try{
+            const energy=core.energy(form.elements.amount.value),time=Math.floor(now()/1000)*1000;
+            if(currentCloudUser&&!(await ensureHistoryLargeStorageReady()).ok)throw Error('历史未加载，请稍后重试');
+            if(key!==storage()||!form.isConnected)return;
+            const raw=rawLocal(key),base=core.legacy(raw);
+            const data=core.fromHistory(currentCloudUser?mergeHistoryLogs(base,historyLogs):base,device());
+            const zone=data.zone,gameWeek=core.week(time,zone).date,row={time,energy,zone,gameWeek};
+            if(data.rows.some(r=>r.time===time)&&!confirm('这一秒已有记录，替换能量吗？'))return;
+            if(currentCloudUser){
+                const pointKey=core.pointId(time),old=historyLogs.find(r=>r.id===pointKey);
+                const stamp=Math.max(now(),getHistoryLogMergeTime(old)+1,getHistoryLogMergeTime(getHistoryDeleteMarkerMap().get(pointKey))+1);
+                historyLogs=mergeHistoryLogs(historyLogs,[core.point(row,new Date(stamp).toISOString())]);
+                saveHistoryToLocal();
+            }else{
+                const rows=[...data.rows.filter(r=>r.time!==time),row].sort((a,b)=>a.time-b.time);
+                localStorage.setItem(key,JSON.stringify({zone,rows}));
+            }
+            form.reset();
+            out.textContent='已记录 '+fmt(energy)+' · '+text(time,zone)+' · '+zone;
+            if(currentCloudUser&&!await waitForHistoryLargeStorageWrite())out.textContent='本机写入未确认，请打开时间轴检查同步';
+        }catch(error){out.textContent=error.message;}
+        finally{button.disabled=false;}
+    }
+    return {open,quick,close,changeZone,changeGameWeek,add,search,move,jump,remove,carry,sync,chartScope,pickChartNode,more:()=>{limit+=40;renderWeek();}};
 })();
 function openSnorlaxEnergyTimelineModal(){SnorlaxEnergyTimeline.open();}
 
@@ -38147,7 +38194,13 @@ window.desktopPins=(()=>{
     const charts=new Map([
         ['stock',{name:'建议提前库存',render:stockChart}],
         ['cooking',{name:'料理周历',render:cookingChart}],
-        ['candy',{name:'死亡笔记',render:()=>CandyBook.pin()}]
+        ['candy',{name:'死亡笔记',render:()=>CandyBook.pin()}],
+        ['energy',{name:'快速记录能量',render:()=>`<form class="cn" onsubmit="event.preventDefault();SnorlaxEnergyTimeline.quick(this)">
+            <div class="fw-title"><b>当前能量</b></div>
+            <input name="amount" inputmode="numeric" autocomplete="off" required aria-label="当前能量" placeholder="输入能量" style="width:100%">
+            <div class="cn-flex"><button type="submit" class="cn-main">记到现在</button>
+            <button type="button" onclick="SnorlaxEnergyTimeline.open()">时间轴 ›</button></div>
+            <output style="font-size:12px">使用时间轴默认时区</output></form>`}]
     ]);
     let cookFrame=0;
     function refreshCooking(){
