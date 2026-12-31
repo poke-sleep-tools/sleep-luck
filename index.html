@@ -10,7 +10,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.21.9</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.21.11</title>
+    <script src="./sprites.js?v=1"></script>
     <script>
         // 仅本次导航绕过旧页面缓存，不把刷新参数留在分享链接中。
         function refreshSite() {
@@ -206,7 +207,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
                         <div class="inline-flex items-center gap-2 whitespace-nowrap">
-                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.21.9</span>
+                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.21.11</span>
                             <button type="button" id="site-refresh" onclick="refreshSite()" title="重新加载最新版本"
                                 class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-400/20 active:bg-cyan-400/30 focus-visible:outline-cyan-300">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -13047,7 +13048,22 @@ function getPokemonSpriteUrl(name, isShiny = false, themeKey = pokemonSpriteThem
     const id = getPokemonSpriteId(name);
     if (!id) return '';
     const theme = POKEMON_SPRITE_THEMES[themeKey] || POKEMON_SPRITE_THEMES.pixel;
+    if(!theme.folder)return fishPixelSprite((isShiny?'shiny/':'')+id+'.png');
     return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${theme.folder}${isShiny ? 'shiny/' : ''}${id}.png`;
+}
+
+// 保持闪光状态；优先站内像素包，备用源只使用公开图鉴编号。
+function fishPixelSprite(file){
+    return window.fishSpritePack?.[file] || './sprites/'+file;
+}
+function fishSpriteSources(url){
+    if(!url)return [];
+    const path=url.match(/\/(shiny\/)?(\d+\.png)$/);
+    if(!path)return [url];
+    const file=(path[1]||'')+path[2];
+    return [...new Set([url,fishPixelSprite(file),
+        'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/'+file,
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+file])];
 }
 
 function getPokemonSpriteThemeOptionsHtml() {
@@ -13099,7 +13115,7 @@ function handlePokemonSpriteError(img) {
 
 function getPokemonSpriteHtml(name, isShiny = false, imageClass = 'w-20 h-20 object-contain', placeholderClass = 'w-20 h-20') {
     const url = getPokemonSpriteUrl(name, isShiny);
-    const fallbackUrls = [];
+    const fallbackUrls = fishSpriteSources(url).slice(1);
     if (isShiny) fallbackUrls.push(getPokemonSpriteUrl(name, false));
     if (pokemonSpriteTheme !== 'pixel') {
         if (isShiny) fallbackUrls.push(getPokemonSpriteUrl(name, true, 'pixel'));
@@ -39175,7 +39191,7 @@ function drawAnnual(canvas,p,y,index,total){
     canvas.setAttribute('aria-label',[p.title,p.big,p.unit,...p.lines.flat(),p.note].join(' '));
 }
 // 只读取已经筛选过的回顾卡片，避免分享图重新带出隐藏的数据。
-async function annualArtwork(pages,year,full){
+async function annualArtwork(pages,year,full,progress=()=>{},active=()=>true){
     const award=pages.find(p=>!p.key);
     const groups=new Map();
     for(const p of pages){
@@ -39189,16 +39205,29 @@ async function annualArtwork(pages,year,full){
     const menu=groups.get('food')?.[0];
     const dish=menu?.lines.find(([k])=>k==='常做料理')?.[1].split(' × ')[0];
     const art=new Map();
-    async function load(key,url){
-        if(!url)return;
-        const img=new Image();
-        img.crossOrigin='anonymous';
-        await new Promise(resolve=>{
-            const end=setTimeout(()=>{img.onload=null;resolve();},3200);
-            img.onload=()=>{clearTimeout(end);art.set(key,img);resolve();};
-            img.onerror=()=>{clearTimeout(end);resolve();};
+    function tryImage(url,timeout){
+        return new Promise(resolve=>{
+            const img=new Image();
+            if(!url.startsWith('data:')&&location.protocol!=='file:')img.crossOrigin='anonymous';
+            function finish(value){
+                clearTimeout(timer);
+                img.onload=img.onerror=null;
+                if(!value)img.removeAttribute('src');
+                resolve(value);
+            }
+            const timer=setTimeout(()=>finish(null),timeout);
+            img.onload=()=>finish(img);
+            img.onerror=()=>finish(null);
             img.src=url;
         });
+    }
+    async function load(key,url,retry){
+        for(const src of fishSpriteSources(url)){
+            if(!active())return;
+            const target=retry&&src.startsWith('./sprites/')?src+'?retry='+Date.now():src;
+            const img=await tryImage(target,src.startsWith('./')?8000:5000);
+            if(img){art.set(key,img);return;}
+        }
     }
     const requests=new Map();
     const sprite=(name,shiny)=>shiny?'shiny:'+name:name;
@@ -39208,9 +39237,29 @@ async function annualArtwork(pages,year,full){
         for(const r of p.peak?.hits||[])requests.set(sprite(r.name,true),getPokemonSpriteUrl(r.name,true));
         if(full)for(const r of p.timeline||[])requests.set(sprite(r.name,r.isShiny),getPokemonSpriteUrl(r.name,!!r.isShiny));
     }
-    const tasks=Array.from(requests,([key,url])=>load(key,url));
-    if(dish&&typeof liveCookingMealArt==='function')tasks.push(load('meal',liveCookingMealArt(dish, /沙拉/.test(dish)?'salad':/甜|蛋糕|饮|果汁|布丁/.test(dish)?'dessert':'curry')));
-    await Promise.all(tasks);
+    if(dish&&typeof liveCookingMealArt==='function')requests.set('meal',liveCookingMealArt(dish, /沙拉/.test(dish)?'salad':/甜|蛋糕|饮|果汁|布丁/.test(dish)?'dessert':'curry'));
+    let retry=false;
+    while(active()){
+        const pending=[...requests].filter(([key])=>!art.has(key));
+        const report=()=>progress('正在加载回顾图片 '+art.size+'/'+requests.size);
+        report();
+        await Promise.all(pending.map(async ([key,url])=>{
+            await load(key,url,retry);
+            if(active())report();
+        }));
+        if(!active())return null;
+        const missing=[...requests.keys()].filter(k=>!art.has(k));
+        if(!missing.length)break;
+        const names=missing.slice(0,4).map(k=>k==='meal'?'料理':k.replace(/^shiny:/,'闪光')).join('、');
+        if(confirm('有 '+missing.length+' 张图片加载失败（'+names+(missing.length>4?'…':'')+'）。重新加载缺图吗？\n确定：重试　取消：查看其他选项')){
+            retry=true;
+            continue;
+        }
+        if(!confirm('仍有 '+missing.length+' 张缺图，将用星星代替。确定继续导出吗？\n取消将停止本次导出。'))return null;
+        break;
+    }
+    if(!active())return null;
+    progress('正在绘制回顾…');
     const out=document.createElement('canvas');
     const c=out.getContext('2d'),gold='#ffe3a0',mint='#8ff2db',white='#faf8ff',soft='#c6c8eb';
     function text(s,x,y,size,color=white,w=770,align='left',weight=700){
@@ -39481,7 +39530,9 @@ async function openFishAnnual(){
             busy.forEach(b=>b.disabled=true);
             status.textContent='正在绘制'+title+'…';
             try{
-                const out=await annualArtwork(source,selected,full);
+                const active=()=>d.open&&source===pages&&owner===getHistoryStorageKey()&&settings.hidden;
+                const out=await annualArtwork(source,selected,full,msg=>{status.textContent=msg;},active);
+                if(!out){if(active())status.textContent=before;return;}
                 const blob=await new Promise(resolve=>out.toBlob(resolve));
                 if(!d.open||source!==pages||owner!==getHistoryStorageKey())return;
                 if(!blob)throw Error('PNG');
