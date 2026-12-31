@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.21.4</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.21.8</title>
     <script>
         // 仅本次导航绕过旧页面缓存，不把刷新参数留在分享链接中。
         function refreshSite() {
@@ -206,7 +206,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
                         <div class="inline-flex items-center gap-2 whitespace-nowrap">
-                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.21.4</span>
+                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.21.8</span>
                             <button type="button" id="site-refresh" onclick="refreshSite()" title="重新加载最新版本"
                                 class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-400/20 active:bg-cyan-400/30 focus-visible:outline-cyan-300">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1051,6 +1051,7 @@
                     <button type="button" onclick="openWeeklySleepRewardsModal()" class="px-3 py-1.5 rounded-xl font-bold text-xs transition bg-violet-100 text-violet-800 shadow-sm flex items-center gap-1 hover:bg-violet-200"><i class="fa-solid fa-gem"></i> 每周梦碎与研究经验</button>
                     <button type="button" onclick="openPokemonSkillLedgerModal()" class="px-3 py-1.5 rounded-xl font-bold text-xs transition bg-cyan-100 text-cyan-800 shadow-sm flex items-center gap-1 hover:bg-cyan-200"><i class="fa-solid fa-bolt"></i> 技能发动实录</button>
                     <button type="button" onclick="openCandyNotebook()" class="px-3 py-1.5 rounded-xl font-bold text-xs bg-rose-100 text-rose-900 hover:bg-rose-200">📓 死亡笔记</button>
+                    <button type="button" onclick="openFishAnnual()" class="px-3 py-1.5 rounded-xl font-bold text-xs bg-indigo-100 text-indigo-900">✦ 年度回顾</button>
                     <button onclick="openSleepEncounterPlannerModal()" class="px-3 py-1.5 rounded-xl font-bold text-xs transition bg-teal-100 text-teal-900 shadow-sm flex items-center gap-1 hover:bg-teal-200" title="按岛屿、能量、睡眠分数与类型计算各宝可梦的遇见期望，并分析目标宝可梦适合的岛屿和能量区间">
                         <i class="fa-solid fa-binoculars text-teal-700"></i> 🔭 宝可梦狙击
                     </button>
@@ -10394,6 +10395,7 @@ async function signOutUser() {
 }
 
 function updateAuthUI() {
+    document.getElementById('fish-annual')?.close();
     document.getElementById('cn-book')?.close();
     window.desktopPins?.resetAccount();
     const authForm = document.getElementById('auth-form');
@@ -31386,6 +31388,7 @@ async function calculateAndRenderWeeklyCooking() {
     function liveCookingCompactEnergy(value){const amount=Math.max(0,Number(value)||0);if(amount>=1000000)return `${(amount/10000).toFixed(amount>=10000000?0:1)}万`;if(amount>=10000)return `${(amount/10000).toFixed(amount>=100000?0:1)}万`;return Math.round(amount).toLocaleString('zh-CN');}
     function liveCookingSlotLabel(index){return `${LIVE_COOKING_DAYS[Math.floor(index/3)]}${LIVE_COOKING_SLOTS[index%3].label}`;}
     function liveCookingDishIcon(type){return LIVE_COOKING_TYPES[type]?.icon||'🍽️';}
+    window.liveCookingMealArt=liveCookingMealArt;
     function liveCookingMealArt(mealName,type='curry'){
         const name=String(mealName||'料理'), seed=[...name].reduce((sum,char)=>sum+char.charCodeAt(0),0), palette=type==='salad'?['#d9f99d','#65a30d']:type==='dessert'?['#fce7f3','#db2777']:['#ffedd5','#ea580c'];
         const dots=Array.from({length:4},(_,index)=>{const angle=(seed+index*83)%360,x=28+Math.cos(angle*Math.PI/180)*12,y=27+Math.sin(angle*Math.PI/180)*6;return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="hsl(${(seed+index*71)%360} 70% 58%)"/>`;}).join('');
@@ -35467,6 +35470,7 @@ function openSleepSplitPlannerModal() {
         { id: 'weeklySleepRewards', group: 'sleep', label: '每周梦碎与研究经验', desc: '按觉记录梦碎与经验、查看周累计和趋势', icon: 'fa-gem', tone: 'bg-violet-50 text-violet-700', action: 'openWeeklySleepRewardsModal' },
         { id: 'pokemonSkillLedger', group: 'sleep', label: '技能发动实录', desc: '常用个体快捷＋1，按天与周统计', icon: 'fa-bolt', tone: 'bg-cyan-50 text-cyan-700', action: 'openPokemonSkillLedgerModal' },
         { id: 'candyNotebook', group: 'sleep', label: '死亡笔记', desc: '好友送糖记录、排行与自定义警戒', icon: 'fa-book', tone: 'bg-rose-50 text-rose-800', action: 'openCandyNotebook' },
+        { id: 'fishAnnual', group: 'sleep', label: '年度回顾', desc: '你的年度相遇与分享长图', icon: 'fa-star', tone: 'bg-indigo-50 text-indigo-800', action: 'openFishAnnual' },
         { id: 'sleepEncounter', group: 'sleep', label: '宝可梦狙击', desc: '遇见期望、岛屿与能量曲线', icon: 'fa-binoculars', tone: 'bg-teal-50 text-teal-800', action: 'openSleepEncounterPlannerModal' },
         { id: 'dailyReward', group: 'sleep', label: '每日奖励打卡', desc: '小日历查漏与快速补录', icon: 'fa-gift', tone: 'bg-amber-50 text-amber-800', action: 'openDailyRewardQuickModal' },
         { id: 'ballPlanner', group: 'sleep', label: '精灵球与每日奖励', desc: '库存、奖励和商店规划', icon: 'fa-baseball', tone: 'bg-sky-50 text-sky-700', action: 'openBallPlannerModal' },
@@ -38873,6 +38877,506 @@ const CandyBook=(()=>{
     });
     return {pin,open,refresh};
 })();
+</script>
+<style>
+#fish-annual{margin:auto;padding:12px;background:#141d3e;color:white;border:none;border-radius:20px;width:min(96vw,510px);max-height:96dvh}
+#fish-annual::backdrop{background:#0c142acc}
+#fish-annual :is(header,footer){display:flex;justify-content:space-between;gap:4px}
+#fish-annual [hidden]{display:none!important}
+#fish-annual :is(select,button){background:#273658;color:white;border-radius:10px;font:bold 13px system-ui;padding:10px;cursor:pointer}
+#fish-annual button:disabled{opacity:.35}
+#fish-annual footer button{padding:10px 4px;flex:auto;font-size:clamp(11px,3.3vw,14px)}
+#fish-annual [data-settings] label{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 0;border-bottom:1px solid #ffffff20;font-size:14px}
+#fish-annual small{display:block;color:#bdd1ea;font-size:11px}
+#fish-annual [data-settings] h3{color:#87edd4;font-size:19px;margin:8px 0}
+#fish-annual [data-generate]{background:#87edd4;color:#142842;width:100%;margin-top:12px}
+#fish-annual [data-level]{max-width:58%;font-size:12px}
+#fish-annual [data-tools]{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#fish-annual [data-save]{background:#87edd4;color:#142842}
+#fish-annual p{font-size:12px;color:#c2d0e5;padding:8px 0;text-align:center}
+#fish-annual canvas{display:block;width:min(100%,calc(72dvh * .7767));margin:0 auto 12px;border-radius:14px;touch-action:pan-y}
+</style>
+<script>
+function annualData(meals){
+    const cal=createWeeklySleepRewardsCore(),logs=historyLogs,newest=new Map();
+    for(const r of meals){
+        const slot=Number(r.slotIndex);
+        if(!cal.valid(r.weekStart)||r.slotIndex==null||r.slotIndex===''||!Number.isInteger(slot)||slot<0||slot>20)continue;
+        const key=r.weekStart+':'+slot;
+        newest.set(key,chooseNewerHistoryLog(newest.get(key),r));
+    }
+    const food=[...newest.values()].filter(r=>!r.removed&&!r.skipped&&(r.mealName||Number(r.energy)>0||Number(r.mealId)>0))
+        .map(r=>({...r,date:cal.shift(r.weekStart,Math.floor(r.slotIndex/3))}));
+    const markers=getHistoryDeleteMarkerMap(logs);
+    const gifts=logs.filter(r=>r.type==='candy_gift'&&Number.isFinite(r.at)&&!isHistoryRecordDeletedByMarker(r,markers))
+        .map(r=>({date:cal.today(r.at),mon:r.mon,friend:r.friend}));
+    const core=createSnorlaxEnergyTimelineCore();
+    let legacy=[];
+    try{legacy=core.legacy(JSON.parse(localStorage.getItem('snorlax_energy_timeline_v1_'+(currentCloudUser?.id||'guest'))||'null'));}catch{}
+    const energy=core.fromHistory([...logs,...legacy],'UTC').rows.map(r=>{
+        const wall=core.wall(r.time,r.zone);
+        return {energy:r.energy,date:cal.shift(wall.slice(0,10),Number(wall.slice(11,13))<4?-1:0)};
+    });
+    const sleep=getVisibleSleepTypeRecords().filter(r=>r.measurementMode!=='fake'&&hasCompleteSleepTypePercentages(r)).map(r=>({...r.percentages,date:r.date}));
+    const sources={energy,sleep,caught:getDrySpellCaptureLogs(),research:getVisibleSleepResearchLogs(logs),food,gifts,
+        rewards:[...cal.records(logs).values()],skills:createPokemonSkillLedgerCore(cal).read(logs).events};
+    const years=new Map();
+    for(const [key,list] of Object.entries(sources))for(const r of list){
+        if(!cal.valid(r.date))continue;
+        const y=r.date.slice(0,4);
+        if(!years.has(y))years.set(y,{});
+        (years.get(y)[key]??=[]).push(r);
+    }
+    return years;
+}
+const annualNames={caught:'捕捉流水',research:'睡眠研究',food:'料理周历',rewards:'梦碎与研究经验',skills:'技能发动',gifts:'死亡笔记',sleep:'睡眠类型',energy:'能量时间轴'};
+const annualGrades=['严重缺失 · 隐藏','偶尔记录','部分记录','大多有记','全程有记'];
+function annualCoverage(rows){
+    const days=new Set(rows.map(r=>r.date)).size,months=new Set(rows.map(r=>r.date.slice(0,7))).size;
+    return {days,months,level:rows.length<=2?1:months>=9&&days>=150?3:2};
+}
+function annualShinyPeak(stars){
+    const list=stars.slice().sort((a,b)=>a.date.localeCompare(b.date));
+    const days=list.map(r=>Date.parse(r.date)/86400000);
+    let start=0,best=0,count=0,span=Infinity;
+    for(let end=0;end<list.length;end++){
+        while(days[end]-days[start]>6)start++;
+        const size=end-start+1,gap=days[end]-days[start];
+        if(size>count||(size===count&&gap<span)){
+            best=start;count=size;span=gap;
+        }
+    }
+    const hits=list.slice(best,best+count);
+    const md=r=>r.date.slice(5).replace('-','/');
+    const dates=md(hits[0])+(span?' — '+md(hits.at(-1)):'');
+    const caption=count===1?'首只记录到的闪光':span===0?'单日闪光 × '+count:'七天内最密集的闪光 · '+count+' 只';
+    return {hits,caption:caption+'   /   '+dates};
+}
+function annualPages(data,box,levels={}){
+    const pages=[],full={},summary=[];
+    for(const [key,name] of Object.entries(annualNames)){
+        const rows=data[key],level=levels[key]??3;
+        if(!rows?.length||!level)continue;
+        const {days,months}=annualCoverage(rows);
+        if(level===1){
+            const r=rows.reduce((a,b)=>a.date>b.date?a:b);
+            const detail={
+                caught:r.name,research:r.encounterCount!=null?'遇见 '+r.encounterCount+' 只':'睡眠研究',
+                food:r.mealName||'一餐料理',rewards:r.shards+' 梦碎',skills:r.count+' 次技能发动',
+                gifts:r.mon+'的糖',sleep:[r.dozing,r.snoozing,r.slumbering].join(' / ')+'%',energy:r.energy+' 能量'
+            }[key];
+            pages.push({key,title:name+' · 一日回忆',big:r.date.slice(5).replace('-','/'),unit:'偶尔记录 · 只看这一次',lines:[[key==='sleep'?'浅浅 / 安然 / 深深':'那天的一笔',detail||name]],note:'留下一个片段，不做全年累计、排名或称号评选。'});
+            continue;
+        }
+        const cards=annualModulePages({[key]:rows},[]);
+        for(const card of cards){
+            card.key=key;
+            if(level===2)card.unit='在已记录的数据中 · '+card.unit;
+            pages.push(card);
+        }
+        if(level>=3){
+            full[key]=rows;
+            summary.push([cards[0].unit,cards[0].big.toLocaleString('zh-CN')]);
+        }
+        if(level===4){
+            const totals=new Map();
+            for(const r of rows){
+                const m=Number(r.date.slice(5,7));
+                totals.set(m,(totals.get(m)||0)+1);
+            }
+            const peak=Math.max(...totals.values());
+            pages.push({key,title:name+' · 年度足迹',big:days,unit:'个有记录的游戏日',lines:[['覆盖月份',months+' 个月'],['记录最密集',[...totals].filter(x=>x[1]===peak).map(x=>x[0]).sort((a,b)=>a-b).join('、')+' 月'],['单月最高',peak+' 条'],['每个记录日平均',(rows.length/days).toFixed(1)+' 条']],note:'按记录归属日期统计，补记也算在原来的日子。'});
+        }
+    }
+    if(summary.length){
+        const {caught=[],food=[],skills=[]}=full;
+        const title=caught.length?(new Set(caught.map(r=>r.name)).size>=20?'图鉴收藏家':caught.some(r=>r.isShiny)?'追光的训练家':'相遇记录家'):food.length?'卡比兽主厨':skills.length?'技能观察员':'梦境记录家';
+        pages.push({title:'送给这一年的你',big:title,unit:'鱼站年度称号',lines:summary.slice(0,5),note:'称号只参考你标为大多有记或全程有记的模块。明年，继续见面吧。'});
+    }
+    if(levels.box!==0)pages.push(...annualModulePages({},box).map(p=>({...p,key:'box'})));
+    return pages;
+}
+function annualModulePages({energy=[],sleep=[],caught=[],research=[],food=[],gifts=[],rewards=[],skills=[]},box){
+    const pages=[],sum=(list,k)=>list.reduce((n,r)=>n+(Number(r[k])||0),0);
+    const rank=(list,key)=>{
+        const counts=new Map();
+        for(const r of list){const k=key(r);if(k)counts.set(k,(counts.get(k)||0)+1);}
+        return [...counts].sort((a,b)=>b[1]-a[1]);
+    };
+    const add=(title,big,unit,lines,note,months)=>pages.push({title,big,unit,lines,note,months});
+    const days=list=>new Set(list.map(r=>r.date)).size;
+    const md=r=>r.date.slice(5).replace('-','/');
+    if(caught.length){
+        const top=rank(caught,r=>r.name),grads=caught.filter(r=>isDrySpellGraduationResult(r.result)),stars=caught.filter(r=>r.isShiny);
+        const months=Array(12).fill(0);
+        for(const r of caught)months[+r.date.slice(5,7)-1]++;
+        add('这一年，带回了多少伙伴？',caught.length,'只宝可梦',[
+            ['留下捕捉记录',days(caught)+' 天'],['记录到的品种',top.length+' 种'],['第一笔',md(caught[0])+' · '+caught[0].name],['最近一笔',md(caught.at(-1))+' · '+caught.at(-1).name]
+        ],'只统计有日期的捕捉流水。没有记录，不代表没有捕捉。');
+        add('总是忍不住再抓一只',top[0][0],'捕捉记录最多',top.slice(0,5).map(([n,c])=>[n,c+' 只']),top[1]?.[1]===top[0][1]?'榜首并列，偏爱不止一份。':'你留下的每一笔，都算一次相遇后的选择。');
+        const types={berry:'树果型',food:'食材型',skill:'技能型',special_skill:'特殊技能型'};
+        add('把相遇排进十二个月',Math.max(...months),'单月最多记录（只）',rank(caught,r=>types[getPokemonTypeByName(r.name)]||'其他').map(([k,n])=>[k,n+' 只']),'横线代表该月没有捕捉流水。',months);
+        if(grads.length){
+            let streak=0,best=0;
+            for(const r of caught){streak=isDrySpellGraduationResult(r.result)?0:streak+1;best=Math.max(streak,best);}
+            add('等到毕业的那一刻',grads.length,'笔毕业记录',[['最早毕业',md(grads[0])+' · '+grads[0].name],...(grads.length>1?[['最近毕业',md(grads.at(-1))+' · '+grads.at(-1).name]]:[]),['最长连续未毕业',best+' 只']], '按已记捕捉顺序统计，包含大毕业和金帮毕业。未记录的捕捉不作推断。');
+        }
+        if(stars.length){
+            const peak=annualShinyPeak(stars);
+            add('最常遇见的闪光伙伴',stars.length,'只闪光伙伴',rank(stars,r=>r.name).slice(0,5).map(([name,n])=>[name,n+' 只']),peak.caption+'。按闪光捕捉记录统计。');
+            pages.at(-1).peak=peak;
+        }
+    }
+
+    const fmt=n=>n.toLocaleString('zh-CN');
+    if(research.length){
+        const counted=research.filter(r=>r.encounterCount!=null&&r.encounterCount!=='');
+        add('梦里见过的朋友',research.length,'觉睡眠研究',[['有研究记录',days(research)+' 天'],...(counted.length?[['填写遇见数',counted.length+' 觉'],['累计遇见',fmt(getRecordedEncounterCount(counted))+' 只']]:[])],'一觉、二觉分别计数。没有填写遇见数的觉不会参与遇见统计。');
+    }
+    if(food.length){
+        const peak=food.reduce((a,b)=>a.energy>b.energy?a:b),top=rank(food,r=>r.mealName)[0];
+        add('卡比兽的年度菜单',food.length,'餐实录',[...(top?[['常做料理',top[0]+' × '+top[1]]]:[]),['暴击',food.filter(r=>r.extraTasty).length+' 餐'],['累计能量',fmt(sum(food,'energy'))],...(peak.energy?[['最高单餐',md(peak)+' · '+fmt(peak.energy)]]:[])],'按用餐日统计，跳过未吃、已删除和预测料理。');
+    }
+    if(rewards.length){
+        const exp=rewards.filter(r=>r.exp!=null);
+        add('把每一觉攒成梦碎',sum(rewards,'shards'),'梦之碎片',[['收益记录',rewards.length+' 觉'],['有记录日均',fmt(Math.round(sum(rewards,'shards')/days(rewards)))],...(exp.length?[['研究经验 · '+exp.length+' 觉',fmt(sum(exp,'exp'))]]:[])],'按保存时的梦碎数汇总，已转化经验不再重复加算。');
+    }
+    if(skills.length)add('伙伴们忙碌的一年',sum(skills,'count'),'次技能发动',[['留下记录',days(skills)+' 天'],['发动过技能的个体',new Set(skills.map(r=>r.profileId)).size+' 只']],'只统计技能实录，不推算未记录的发动。');
+    if(gifts.length)add('有些糖，让人念念不忘',gifts.length,'笔死亡笔记',rank(gifts,r=>r.mon).slice(0,4).map(([n,c])=>[n,c+' 次']),'只展示被记下的糖果，好友昵称和备注留在笔记里。');
+    if(sleep.length)add('你记录的睡眠节奏',sleep.length,'觉完整睡眠比例',['dozing','snoozing','slumbering'].map((k,i)=>[['浅浅','安然','深深'][i],(sum(sleep,k)/sleep.length).toFixed(1)+'%']),'每觉等权平均，不含标记为假睡的记录。');
+    if(energy.length)add('卡比兽的能量足迹',energy.reduce((m,r)=>Math.max(m,r.energy),0),'最高实录能量',[['能量节点',energy.length+' 条'],['记录覆盖',days(energy)+' 天']],'按记录时区的游戏日归年，最高实录不等于最终结算。');
+    const rows=box.filter(r=>Number(r.count)>0).sort((a,b)=>b.count-a.count);
+    if(rows.length){
+        add('此刻的大仓',sum(rows,'count'),'只 · 当前累计',rows.slice(0,5).map(r=>[r.name,r.count+' 只']),'这是打开报告时的大仓快照，含无日期的累计数量，不计入任何年份。');
+        pages.at(-1).snapshot=true;
+    }
+    return pages;
+}
+function drawAnnual(canvas,p,y,index,total){
+    canvas.width=800;canvas.height=1030;
+    const c=canvas.getContext('2d'),ink='#f6fafc',mint=['#7de8ce','#ffcb85','#c6b8ff'][index%3];
+    const g=c.createLinearGradient(0,0,700,1030);
+    g.addColorStop(0,'#141d3e');g.addColorStop(1,['#164752','#532f50','#353574'][index%3]);
+    c.fillStyle=g;c.fillRect(0,0,800,1030);
+    function label(t,x,h,size,color=ink,align='left',width=668){
+        c.fillStyle=color;c.textAlign=align;c.font=`bold ${size}px system-ui, "Microsoft YaHei", sans-serif`;c.fillText(String(t),x,h,width);
+    }
+    for(let i=1;i<55;i++){c.fillStyle='#ffffff55';c.fillRect(i*193%800,i*i*29%460,3,3);}
+    label(p.snapshot?'鱼站   /   大仓快照':'鱼站   /   '+y+' 年度回顾',60,86,26,mint);
+    label('✦  '+(index+1)+' / '+total,740,86,24,mint,'right');
+    label(p.title,60,200,46);
+    label(p.big.toLocaleString('zh-CN'),60,342,98,mint);
+    label(p.unit,63,406,30);
+    const top=p.months?615:490;
+    if(p.months)p.months.forEach((n,i)=>{
+        const x=87+i*57,h=80*n/p.big;
+        c.fillStyle=mint;c.fillRect(x-13,545-h,26,h);
+        label(n||'–',x,535-h,19,mint,'center',50);label(i+1+'月',x,578,18,ink,'center');
+    });
+    p.lines.forEach(([a,b],i)=>{
+        const h=top+i*(p.months?55:72);
+        c.fillStyle='#ffffff22';c.fillRect(60,h,680,2);
+        label(a,60,h+42,26,ink,'left',290);label(b,740,h+42,27,mint,'right',370);
+    });
+    let line='',h=924;
+    c.font='bold 23px system-ui';
+    for(const ch of p.note){if(c.measureText(line+ch).width>650){label(line,60,h,23,'#d3dfeb');h+=34;line='';}line+=ch;}
+    label(line,60,h,23,'#d3dfeb');
+    canvas.setAttribute('aria-label',[p.title,p.big,p.unit,...p.lines.flat(),p.note].join(' '));
+}
+// 只读取已经筛选过的回顾卡片，避免分享图重新带出隐藏的数据。
+async function annualArtwork(pages,year,full){
+    const award=pages.find(p=>!p.key);
+    const groups=new Map();
+    for(const p of pages){
+        if(!p.key)continue;
+        if(!groups.has(p.key))groups.set(p.key,[]);
+        groups.get(p.key).push(p);
+    }
+    const items=[...groups].sort((a,b)=>Number(typeof b[1][0].big==='number')-Number(typeof a[1][0].big==='number'));
+    const names={...annualNames,box:'当前大仓 · 跨年累计'};
+    const lead=items[0][1][0],rank=groups.get('caught')?.find(p=>p.unit.endsWith('捕捉记录最多'));
+    const menu=groups.get('food')?.[0];
+    const dish=menu?.lines.find(([k])=>k==='常做料理')?.[1].split(' × ')[0];
+    const art=new Map();
+    async function load(key,url){
+        if(!url)return;
+        const img=new Image();
+        img.crossOrigin='anonymous';
+        await new Promise(resolve=>{
+            const end=setTimeout(()=>{img.onload=null;resolve();},3200);
+            img.onload=()=>{clearTimeout(end);art.set(key,img);resolve();};
+            img.onerror=()=>{clearTimeout(end);resolve();};
+            img.src=url;
+        });
+    }
+    const requests=new Map();
+    const sprite=(name,shiny)=>shiny?'shiny:'+name:name;
+    for(const p of pages){
+        if(p===rank||p.snapshot||p.peak)for(const [name] of p.lines.slice(0,3))
+            requests.set(sprite(name,p.peak),getPokemonSpriteUrl(name,!!p.peak));
+        for(const r of p.peak?.hits||[])requests.set(sprite(r.name,true),getPokemonSpriteUrl(r.name,true));
+    }
+    const tasks=Array.from(requests,([key,url])=>load(key,url));
+    if(dish&&typeof liveCookingMealArt==='function')tasks.push(load('meal',liveCookingMealArt(dish, /沙拉/.test(dish)?'salad':/甜|蛋糕|饮|果汁|布丁/.test(dish)?'dessert':'curry')));
+    await Promise.all(tasks);
+    const out=document.createElement('canvas');
+    const c=out.getContext('2d'),gold='#ffe3a0',mint='#8ff2db',white='#faf8ff',soft='#c6c8eb';
+    function text(s,x,y,size,color=white,w=770,align='left',weight=700){
+        c.font=weight+' '+size+'px system-ui,sans-serif';c.textAlign=align;c.fillStyle=color;
+        c.fillText(String(s),x,y,w);
+    }
+    function rect(x,y,w,h,r,color){
+        c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+    }
+    function dot(x,y,r,color){
+        c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+    }
+    function image(k,x,y,r){
+        const img=art.get(k);
+        if(img)c.drawImage(img,x-r,y-r,r*2,r*2);
+        else text('✦',x,y+14,48,gold,100,'center');
+    }
+    const parts=[];
+    function block(h,paint){parts.push({h,paint});}
+    const primary=items[0][0];
+    const brief=p=>typeof p.big==='number'?p.big.toLocaleString('zh-CN')+' '+p.unit.replace('在已记录的数据中 · ',''):p.big+' · '+p.lines[0][1];
+    function row(k,v,y){
+        text(k,96,y,29,soft,315,'left',500);
+        text(v,864,y,31,white,428,'right');
+    }
+    function podium(p){
+        const list=p.lines.slice(0,3);
+        block(264,y=>list.forEach(([n,v],j)=>{
+            const x=480+(j-(list.length-1)/2)*262;
+            dot(x,y+85,75,'#ffffff16');image(sprite(n,p.peak),x,y+83,74);
+            text(n,x,y+201,31,white,242,'center');text(v,x,y+244,28,gold,220,'center');
+        }));
+    }
+    function chart(p){
+        block(212,y=>p.months.forEach((n,j)=>{
+            const x=117+j*66,h=n*106/p.big;
+            rect(x-15,y+148-h,30,h+3,12,n===p.big?gold:mint);
+            text(n||'–',x,y+134-h,23,white,60,'center');
+            text((j+1)+'月',x,y+188,22,soft,60,'center');
+        }));
+    }
+    // 精简版只展开主模块，其他模块保留一行亮点。
+    for(const [k,cards] of items){
+        if(!full&&k!==primary&&k!=='box')continue;
+        const partial=cards[0].unit.startsWith('在已记录');
+        block(96,y=>{
+            text('✦   '+names[k],88,y+62,37,mint,525);
+            if(partial)text('仅限已记录',866,y+60,26,gold,230,'right');
+        });
+        for(const [idx,p] of cards.entries()){
+            if(!full&&idx&&p!==rank&&!p.months&&!p.peak)continue;
+            if(p.peak||p.snapshot){
+                block(68,y=>row(p.peak?'闪光捕捉最多':'大仓累计最多',brief(p),y+46));
+                podium(p);
+                if(p.peak){
+                    block(74,y=>text(p.peak.caption,96,y+49,32,gold));
+                    const hits=p.peak.hits;
+                    for(let j=0;j<hits.length;j+=6){
+                        const batch=hits.slice(j,j+6);
+                        block(166,y=>batch.forEach((r,t)=>{
+                            const x=480+(t-(batch.length-1)/2)*130;
+                            dot(x,y+58,54,'#ffe3a023');
+                            image(sprite(r.name,true),x,y+58,54);
+                            text(r.name,x,y+143,23,white,122,'center');
+                        }));
+                    }
+                }
+            }else if(p===rank){
+                block(54,y=>text('最常带回的伙伴',96,y+37,29,gold));
+                podium(p);
+            }else if(p.months){
+                block(54,y=>text('每月捕捉记录  /  只',96,y+38,29,gold));
+                chart(p);
+            }else if(idx||k!==primary){
+                block(76,y=>row(p.title,brief(p),y+49));
+            }
+            if(!full&&idx)continue;
+            const rows=p===rank||p.peak||p.snapshot?p.lines.slice(3):p.lines;
+            if(k==='food'&&dish&&p===menu){
+                block(116,y=>{image('meal',145,y+56,54);text(dish,232,y+69,35,gold,620);});
+            }
+            for(const [a,b] of rows)block(56,y=>row(a,b,y+39));
+            if(full){
+                const lines=p.note.match(/.{1,31}/gu)||[];
+                block(32*lines.length+30,y=>lines.forEach((s,j)=>text(s,96,y+34+j*32,23,soft,764,'left',400)));
+            }
+        }
+        if(!full&&k==='caught')for(const p of cards.filter(p=>/笔毕业记录/.test(p.unit)))block(56,y=>row(p.unit.replace('在已记录的数据中 · ',''),p.big,y+39));
+    }
+    if(!full&&items.some(([k])=>k!==primary&&k!=='box')){
+        block(95,y=>text('✦   还有这些回忆',88,y+62,37,mint));
+        for(const [k,[p]] of items.slice(1).filter(([k])=>k!=='box'))block(62,y=>{
+            if(k==='food'&&dish)image('meal',121,y+28,27);
+            text(names[k],k==='food'&&dish?164:96,y+40,29,soft,300);
+            text((p.unit.startsWith('在已记录')?'已记 · ':'')+brief(p),864,y+40,30,white,450,'right');
+        });
+    }
+    const height=640+parts.reduce((s,p)=>s+p.h,0);
+    const scale=Math.min(1,Math.sqrt(14000000/(960*height)),15000/height);
+    out.width=Math.ceil(960*scale);out.height=Math.ceil(height*scale);c.scale(scale,scale);
+    const bg=c.createLinearGradient(0,0,840,height);
+    bg.addColorStop(0,'#181b48');bg.addColorStop(.46,'#433577');bg.addColorStop(1,'#123552');
+    c.fillStyle=bg;c.fillRect(0,0,960,height);
+    for(let j=1;j<height/6;j++){
+        const x=j*397%960,y=j*179%height;
+        if(j%11===0)text('✦',x,y,19,'#ffe9b399');
+        else dot(x,y,1+j%3,'#ffffff55');
+    }
+    for(let r=180;r>=112;r-=22)dot(774,193,r,'#fff4c00b');
+    dot(774,193,103,gold);dot(813,156,90,'#29255a');
+    text('✦',825,184,51,white);text('✧',745,125,34,mint);
+    text('鱼 站    /    '+(year?year+'   年度回顾':'大仓快照'),74,92,32,mint);
+    text(award?.big||(lead.snapshot?'此刻的伙伴':'记忆里的星光'),70,211,74,white,580);
+    text(names[primary],76,291,30,soft);
+    text(lead.big.toLocaleString('zh-CN'),70,387,82,gold,510);
+    text(lead.unit,76,438,30,white,808);
+    rect(46,483,868,height-606,42,'#101635aa');
+    let y=492;
+    for(const part of parts){part.paint(y);y+=part.h;}
+    text('✦   '+(lead.snapshot?'当前累计快照，不计入年度统计':'只统计留下的记录，愿下一次相遇也有惊喜')+'   ✦',480,height-64,27,gold,860,'center');
+    text('水跃鱼气运审计站  /  POKÉMON SLEEP',480,height-22,21,soft,860,'center');
+    return out;
+}
+async function openFishAnnual(){
+    if(document.getElementById('fish-annual'))return;
+    const d=document.createElement('dialog'),owner=getHistoryStorageKey();
+    d.id='fish-annual';
+    d.innerHTML=`<header><select aria-label="回顾年份"></select><button data-close>关闭 ×</button></header>
+    <p role="status">正在整理你的记录…</p>
+    <section data-settings hidden></section>
+    <div data-tools hidden><button data-edit>调整完整度</button><select data-level aria-label="当前模块完整度"></select></div>
+    <canvas hidden role="img"></canvas>
+    <footer hidden><button data-prev>上一页</button><button data-save>分享海报</button><button data-full>完整长图</button><button data-next>下一页</button></footer>`;
+    document.body.appendChild(d);
+    const pick=s=>d.querySelector(s),status=pick('p'),year=pick('select'),canvas=pick('canvas'),footer=pick('footer');
+    pick('[data-close]').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();
+    try{
+        const loaded=await ensureHistoryLargeStorageReady();
+        if(!loaded.ok)throw Error('本机历史未完整读取，请重新打开。');
+        // 未使用料理周历或云端响应缓慢，也要能查看其余记录。
+        let meals;
+        try{
+            meals=await Promise.race([getWeeklyCuisineMealSources(!!currentCloudUser),new Promise(resolve=>setTimeout(()=>resolve(null),5000))]);
+        }catch{}
+        if(!meals){
+            const local=await getWeeklyCuisineMealSources(false).catch(()=>({records:[]}));
+            meals={...local,error:true};
+        }
+        if(!d.open||owner!==getHistoryStorageKey()||meals.staleUser){d.close();return;}
+        const years=annualData(meals.records);
+        const keys=[...years.keys()].sort().reverse();
+        for(const k of keys)year.add(new Option(k+' 年度回顾',k));
+        if(!keys.length)year.add(new Option('大仓快照',''));
+        let pages=[],i=0,x;
+        const settings=pick('[data-settings]'),tools=pick('[data-tools]'),quick=pick('[data-level]');
+        let data,levels,storageKey;
+        const warning=meals.error?'云端料理读取不完整。':'';
+        function options(select,key){
+            select.replaceChildren();
+            const choices=key==='box'?['隐藏快照','展示快照']:annualGrades;
+            choices.forEach((label,n)=>select.add(new Option(label,n)));
+            select.value=levels[key];
+        }
+        function configure(){
+            tools.hidden=canvas.hidden=footer.hidden=true;
+            settings.hidden=false;
+            status.textContent=warning+'按账号和年份保存在本机，不改变原始记录。';
+            settings.innerHTML='<h3>哪些回忆值得写进报告？</h3><small>按记录条数和覆盖日期给出建议，补记按原日期算。严重缺失会隐藏；偶尔记录只留一个片段；部分记录只统计已记内容；大多有记（偶有漏记）参与称号；全程有记（几乎没漏记）再加年度足迹。</small>';
+            for(const [key,name] of Object.entries({...annualNames,box:'当前大仓快照'})){
+                if(!(key in levels))continue;
+                const label=document.createElement('label'),select=document.createElement('select');
+                let desc='跨年累计，不参与称号';
+                if(key!=='box'){
+                    const rows=data[key],c=annualCoverage(rows);
+                    desc=rows.length+' 条 · '+c.days+' 天 · '+c.months+' 个月<br>建议：'+annualGrades[c.level];
+                }
+                label.innerHTML='<span>'+name+'<small>'+desc+'</small></span>';
+                options(select,key);
+                select.onchange=()=>levels[key]=Number(select.value);
+                label.append(select);settings.append(label);
+            }
+            const go=document.createElement('button');
+            go.dataset.generate='';go.textContent='生成我的年度回顾';
+            go.onclick=()=>generate(0);
+            settings.append(go);
+            d.scrollTop=0;
+        }
+        function generate(at){
+            pages=annualPages(data,playerBox,levels);
+            let notice='';
+            try{
+                const old=JSON.parse(localStorage.getItem(storageKey)||'{}');
+                localStorage.setItem(storageKey,JSON.stringify({...old,...levels}));
+            }catch{notice='设置仅本次有效。';}
+            if(!pages.length){configure();status.textContent=warning+notice+'所有模块已隐藏，选择一项即可重新生成。';return;}
+            settings.hidden=true;
+            tools.hidden=canvas.hidden=footer.hidden=false;
+            status.textContent=warning+notice+'按记录归属日期汇总 · 左右滑动翻页';
+            show(at);d.scrollTop=0;
+        }
+        pick('[data-edit]').onclick=configure;
+        quick.onchange=()=>{
+            const key=pages[i].key;
+            levels[key]=Number(quick.value);
+            generate(pages.findIndex(p=>p.key===key));
+        };
+        function show(at){
+            i=Math.min(pages.length-1,Math.max(0,at));
+            const p=pages[i];if(!p)return;
+            quick.hidden=!p.key;
+            if(p.key)options(quick,p.key);
+            drawAnnual(canvas,p,year.value,i,pages.length);
+            pick('[data-prev]').disabled=i===0;pick('[data-next]').disabled=i===pages.length-1;
+            canvas.animate?.([{opacity:.45,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:230});
+        }
+        year.onchange=()=>{
+            data=years.get(year.value)||{};
+            storageKey='fishAnnual.v1:'+owner+':'+year.value;
+            let saved;
+            try{saved=JSON.parse(localStorage.getItem(storageKey));}catch{}
+            levels={};
+            for(const key of Object.keys(annualNames)){
+                if(!data[key]?.length)continue;
+                levels[key]=Number.isInteger(saved?.[key])&&annualGrades[saved[key]]?saved[key]:annualCoverage(data[key]).level;
+            }
+            if(playerBox.some(r=>Number(r.count)>0))levels.box=saved?.box===0?0:1;
+            if(!Object.keys(levels).length){status.textContent=warning+'还没有可回顾的记录。';return;}
+            if(Object.keys(levels).every(k=>saved?.[k]!=null))generate(0);
+            else configure();
+        };
+        pick('[data-prev]').onclick=()=>show(i-1);pick('[data-next]').onclick=()=>show(i+1);
+        d.onkeydown=e=>{if(!canvas.hidden&&e.target.tagName!=="SELECT"&&['ArrowLeft','ArrowRight'].includes(e.key))show(i+(e.key==='ArrowLeft'?-1:1));};
+        canvas.ontouchstart=e=>x=e.touches[0].clientX;
+        canvas.ontouchend=e=>{const delta=e.changedTouches[0].clientX-x;if(Math.abs(delta)>42)show(i+(delta<0?1:-1));};
+        async function download(full){
+            const title=full?'完整长图':'分享海报',selected=year.value,source=pages;
+            const before=status.textContent;
+            const busy=[pick('[data-save]'),pick('[data-full]')];
+            busy.forEach(b=>b.disabled=true);
+            status.textContent='正在绘制'+title+'…';
+            try{
+                const out=await annualArtwork(source,selected,full);
+                const blob=await new Promise(resolve=>out.toBlob(resolve));
+                if(!d.open||source!==pages||owner!==getHistoryStorageKey())return;
+                if(!blob)throw Error('PNG');
+                const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+                a.download='鱼站_'+(selected||'大仓')+'_'+title+'.png';a.click();
+                setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+                status.textContent=before;
+            }catch{status.textContent=title+'生成失败，请重试或切换浏览器。';}
+            finally{busy.forEach(b=>b.disabled=false);}
+        }
+        pick('[data-save]').onclick=()=>download(false);
+        pick('[data-full]').onclick=()=>download(true);
+        year.onchange();
+    }catch(err){console.error(err);status.textContent='未能生成回顾，请确认历史已加载后重试。';}
+}
 </script>
 </body>
 </html>
