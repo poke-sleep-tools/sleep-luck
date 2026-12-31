@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.21.8</title>
+    <title>Pokémon Sleep - 水跃鱼气运审计站 ⚖️ · v2026.12.21.9</title>
     <script>
         // 仅本次导航绕过旧页面缓存，不把刷新参数留在分享链接中。
         function refreshSite() {
@@ -206,7 +206,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl font-extrabold tracking-tight">水跃鱼气运审计站 ⚖️</h1>
                         <div class="inline-flex items-center gap-2 whitespace-nowrap">
-                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.21.8</span>
+                            <span id="site-version-badge" class="rounded-full border border-cyan-300/40 bg-cyan-400/15 px-2 py-1 text-[10px] font-black text-cyan-200" title="当前页面版本">v2026.12.21.9</span>
                             <button type="button" id="site-refresh" onclick="refreshSite()" title="重新加载最新版本"
                                 class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-400/10 px-3 text-xs font-bold text-cyan-100 hover:bg-cyan-400/20 active:bg-cyan-400/30 focus-visible:outline-cyan-300">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -38918,7 +38918,9 @@ function annualData(meals){
         return {energy:r.energy,date:cal.shift(wall.slice(0,10),Number(wall.slice(11,13))<4?-1:0)};
     });
     const sleep=getVisibleSleepTypeRecords().filter(r=>r.measurementMode!=='fake'&&hasCompleteSleepTypePercentages(r)).map(r=>({...r.percentages,date:r.date}));
-    const sources={energy,sleep,caught:getDrySpellCaptureLogs(),research:getVisibleSleepResearchLogs(logs),food,gifts,
+    const caught=getDrySpellCaptureLogs().map(r=>({...r}));
+    const grads=annualGraduates(caught,graduationDex||[],d=>cal.valid(d));
+    const sources={energy,sleep,caught,grads,research:getVisibleSleepResearchLogs(logs),food,gifts,
         rewards:[...cal.records(logs).values()],skills:createPokemonSkillLedgerCore(cal).read(logs).events};
     const years=new Map();
     for(const [key,list] of Object.entries(sources))for(const r of list){
@@ -38929,11 +38931,104 @@ function annualData(meals){
     }
     return years;
 }
-const annualNames={caught:'捕捉流水',research:'睡眠研究',food:'料理周历',rewards:'梦碎与研究经验',skills:'技能发动',gifts:'死亡笔记',sleep:'睡眠类型',energy:'能量时间轴'};
+// 年报以捕捉日为准；不拿创建时间、当前培养日期或大仓差额推断毕业日期。
+function annualGraduates(caught,docs,valid){
+    const linked=captureArchiveMap(docs),used=new Set(),out=[],loose=new Map();
+    const species=r=>getGraduationAuditSpeciesKey(r.name);
+    const key=r=>[r.date,species(r),getDrySpellSessionOrder(r)].join('|');
+    function add(r,doc,matched){
+        const skills=Object.values(r.subskills||{}),active=skills.slice(0,4);
+        const hb=active.some(x=>x==='hb'||x==='帮手奖励')?true:
+            skills[4]==='hb'||(active.length===4&&active.every(x=>x&&x!=='none'))?false:
+            doc?.appraisal?.hb??(r.result==='goldGrad'?true:null);
+        out.push({...r,hb,matched});
+    }
+    for(const log of caught){
+        const d=linked.get(String(log.id)),cap=d?.capture;
+        if(cap?.name&&species(cap)===species(log)){
+            used.add(d);
+            if(!isTrainingOnlyGraduationEntry(d)&&isDrySpellGraduationResult(cap.result)){
+                if(valid(cap.date))log.date=cap.date;
+                add({...log,...cap,date:log.date,session:cap.session||log.session},d,true);
+            }
+        }else if(isDrySpellGraduationResult(log.result)){
+            const k=key(log);
+            if(!loose.has(k))loose.set(k,[]);
+            loose.get(k).push(log);
+        }
+    }
+    for(const d of docs){
+        const c=d.capture;
+        if(used.has(d)||!c?.name||!valid(c.date)||isTrainingOnlyGraduationEntry(d)||!isDrySpellGraduationResult(c.result))continue;
+        // 无关联的旧档案按同日、同觉、同种逐只配对，不合并同觉多只毕业。
+        const pool=loose.get(key(c));
+        const i=pool?.findIndex(r=>!!r.isShiny===!!c.isShiny)??-1;
+        const log=i<0?null:pool.splice(i,1)[0];
+        add({...c,id:log?.id??d.id},d,!!log);
+    }
+    for(const pool of loose.values())for(const log of pool)add(log,null,true);
+    caught.sort(compareDrySpellLogsAscending);
+    return out.sort(compareDrySpellLogsAscending);
+}
+function annualGraduationPages(rows,caught,complete){
+    const n=rows.length,months=Array(12).fill(0),dates=new Map(),types=new Map(),cards=[];
+    const names={berry:'树果型',food:'食材型',skill:'技能型',special_skill:'特殊技能型'};
+    const type=r=>names[getPokemonTypeByName(r.name)]||'其他';
+    const pct=(a,b)=>(100*a/b).toFixed(1)+'%';
+    const md=r=>r.date.slice(5).replace('-','/');
+    const when=r=>md(r)+' · '+r.name;
+    const day=r=>Date.parse(r.date)/86400000;
+    const add=(title,big,unit,lines,note,extra={})=>cards.push({title,big,unit,lines,note,...extra});
+    let longest=0,at=1;
+    rows.forEach((r,i)=>{
+        months[+r.date.slice(5,7)-1]++;
+        dates.set(r.date,(dates.get(r.date)||0)+1);
+        types.set(type(r),(types.get(type(r))||0)+1);
+        const diff=i?day(r)-day(rows[i-1]):0;
+        if(diff>longest){longest=diff;at=i;}
+    });
+    const known=rows.filter(r=>r.hb!=null),gold=known.filter(r=>r.hb).length;
+    const best=Math.max(...months),peak=annualShinyPeak(rows);
+    add('这一年，等来的毕业',n,'只毕业伙伴',[
+        ['第一只',when(rows[0])],...(n>1?[['最近一只',when(rows.at(-1))]]:[]),
+        ['闪光毕业',rows.filter(r=>r.isShiny).length+' 只'],
+        ...(known.length?[['金帮 · 已知 '+known.length+' 只',gold+' 只 · '+pct(gold,known.length)]]:[])
+    ],'按毕业库捕捉日及捕捉流水统计。金帮只看 70 级内，未知不计入占比。');
+    const [date,count]=[...dates].sort((a,b)=>b[1]-a[1])[0];
+    add('毕业落在哪些月份？',best,'单月最多毕业（只）',[
+        ['高峰月份',months.flatMap((v,i)=>v===best?[i+1]:[]).join('、')+' 月'],
+        ['单日最多',date.slice(5)+' · '+count+' 只'],['同日多只毕业',[...dates.values()].filter(v=>v>1).length+' 天'],
+        ['连续七天内最多',md(peak.hits[0])+' 起 · '+peak.hits.length+' 只']
+    ],'按游戏日统计，横线表示该月无毕业记录。七天窗口不限于周一至周日。',{months});
+    if(n>1)add('两次毕业之间',((day(rows.at(-1))-day(rows[0]))/(n-1)).toFixed(1),'天 · 平均相邻间隔',[
+        ['最长间隔',longest+' 天'],['从',when(rows[at-1])],['到',when(rows[at])]
+    ],'仅比较年内已记录的相邻毕业，同日算 0 天。未记录的日子不代表没有毕业。');
+    const sorted=[...types].sort((a,b)=>b[1]-a[1]);
+    add('毕业伙伴的构成',sorted[0][0],'记录最多的类型',sorted.map(([k,v])=>[k,v+' 只 · '+pct(v,n)]),'占比以本年有捕捉日期的毕业个体为分母。',{mix:sorted});
+    if(complete&&caught?.length&&rows.every(r=>r.matched)&&caught.filter(r=>isDrySpellGraduationResult(r.result)).length===n){
+        let run=0,max=0;
+        const totals=new Map();
+        for(const r of caught){
+            totals.set(type(r),(totals.get(type(r))||0)+1);
+            run=isDrySpellGraduationResult(r.result)?0:run+1;
+            max=Math.max(max,run);
+        }
+        add('多少次捕捉等来一只毕业？',(caught.length/n).toFixed(1),'只捕捉 / 只毕业',[
+            ['捕捉总数',caught.length+' 只'],['毕业率',pct(n,caught.length)],['最长连续未毕业',max+' 只']
+        ],'仅当两类记录均较完整且毕业和捕捉逐只匹配时计算。按日期、觉次及流水顺序统计。');
+        add('每一类的毕业率',pct(n,caught.length),'全部捕捉的毕业率',[...totals].map(([k,v])=>[k,(types.get(k)||0)+' / '+v+' · '+pct(types.get(k)||0,v)]),'各行以该类的全部捕捉为分母，和毕业构成占比不同。');
+    }
+    for(let i=0;i<n;i+=5){
+        const list=rows.slice(i,i+5);
+        add('年度毕业时间轴',md(list[0]),'第 '+(i+1)+' — '+(i+list.length)+' 只',list.map(r=>[md(r)+' · '+(r.session||'捕捉'),(r.isShiny?'✦ ':'')+r.name]),'按捕捉日排列，✦ 表示闪光毕业。',{timeline:list});
+    }
+    return cards;
+}
+const annualNames={caught:'捕捉流水（含毕业）',grads:'毕业个体',research:'睡眠研究',food:'料理周历',rewards:'梦碎与研究经验',skills:'技能发动',gifts:'死亡笔记',sleep:'睡眠类型',energy:'能量时间轴'};
 const annualGrades=['严重缺失 · 隐藏','偶尔记录','部分记录','大多有记','全程有记'];
-function annualCoverage(rows){
+function annualCoverage(rows,key){
     const days=new Set(rows.map(r=>r.date)).size,months=new Set(rows.map(r=>r.date.slice(0,7))).size;
-    return {days,months,level:rows.length<=2?1:months>=9&&days>=150?3:2};
+    return {days,months,level:key==='grads'?2:rows.length<=2?1:months>=9&&days>=150?3:2};
 }
 function annualShinyPeak(stars){
     const list=stars.slice().sort((a,b)=>a.date.localeCompare(b.date));
@@ -38961,14 +39056,14 @@ function annualPages(data,box,levels={}){
         if(level===1){
             const r=rows.reduce((a,b)=>a.date>b.date?a:b);
             const detail={
-                caught:r.name,research:r.encounterCount!=null?'遇见 '+r.encounterCount+' 只':'睡眠研究',
+                grads:r.name,caught:r.name,research:r.encounterCount!=null?'遇见 '+r.encounterCount+' 只':'睡眠研究',
                 food:r.mealName||'一餐料理',rewards:r.shards+' 梦碎',skills:r.count+' 次技能发动',
                 gifts:r.mon+'的糖',sleep:[r.dozing,r.snoozing,r.slumbering].join(' / ')+'%',energy:r.energy+' 能量'
             }[key];
             pages.push({key,title:name+' · 一日回忆',big:r.date.slice(5).replace('-','/'),unit:'偶尔记录 · 只看这一次',lines:[[key==='sleep'?'浅浅 / 安然 / 深深':'那天的一笔',detail||name]],note:'留下一个片段，不做全年累计、排名或称号评选。'});
             continue;
         }
-        const cards=annualModulePages({[key]:rows},[]);
+        const cards=key==='grads'?annualGraduationPages(rows,data.caught,level>=3&&(levels.caught??3)>=3):annualModulePages({[key]:rows},[]);
         for(const card of cards){
             card.key=key;
             if(level===2)card.unit='在已记录的数据中 · '+card.unit;
@@ -38990,7 +39085,7 @@ function annualPages(data,box,levels={}){
     }
     if(summary.length){
         const {caught=[],food=[],skills=[]}=full;
-        const title=caught.length?(new Set(caught.map(r=>r.name)).size>=20?'图鉴收藏家':caught.some(r=>r.isShiny)?'追光的训练家':'相遇记录家'):food.length?'卡比兽主厨':skills.length?'技能观察员':'梦境记录家';
+        const title=caught.length?(new Set(caught.map(r=>r.name)).size>=20?'图鉴收藏家':caught.some(r=>r.isShiny)?'追光的训练家':'相遇记录家'):full.grads?'毕业收藏家':food.length?'卡比兽主厨':skills.length?'技能观察员':'梦境记录家';
         pages.push({title:'送给这一年的你',big:title,unit:'鱼站年度称号',lines:summary.slice(0,5),note:'称号只参考你标为大多有记或全程有记的模块。明年，继续见面吧。'});
     }
     if(levels.box!==0)pages.push(...annualModulePages({},box).map(p=>({...p,key:'box'})));
@@ -39007,7 +39102,7 @@ function annualModulePages({energy=[],sleep=[],caught=[],research=[],food=[],gif
     const days=list=>new Set(list.map(r=>r.date)).size;
     const md=r=>r.date.slice(5).replace('-','/');
     if(caught.length){
-        const top=rank(caught,r=>r.name),grads=caught.filter(r=>isDrySpellGraduationResult(r.result)),stars=caught.filter(r=>r.isShiny);
+        const top=rank(caught,r=>r.name),stars=caught.filter(r=>r.isShiny);
         const months=Array(12).fill(0);
         for(const r of caught)months[+r.date.slice(5,7)-1]++;
         add('这一年，带回了多少伙伴？',caught.length,'只宝可梦',[
@@ -39016,11 +39111,6 @@ function annualModulePages({energy=[],sleep=[],caught=[],research=[],food=[],gif
         add('总是忍不住再抓一只',top[0][0],'捕捉记录最多',top.slice(0,5).map(([n,c])=>[n,c+' 只']),top[1]?.[1]===top[0][1]?'榜首并列，偏爱不止一份。':'你留下的每一笔，都算一次相遇后的选择。');
         const types={berry:'树果型',food:'食材型',skill:'技能型',special_skill:'特殊技能型'};
         add('把相遇排进十二个月',Math.max(...months),'单月最多记录（只）',rank(caught,r=>types[getPokemonTypeByName(r.name)]||'其他').map(([k,n])=>[k,n+' 只']),'横线代表该月没有捕捉流水。',months);
-        if(grads.length){
-            let streak=0,best=0;
-            for(const r of caught){streak=isDrySpellGraduationResult(r.result)?0:streak+1;best=Math.max(streak,best);}
-            add('等到毕业的那一刻',grads.length,'笔毕业记录',[['最早毕业',md(grads[0])+' · '+grads[0].name],...(grads.length>1?[['最近毕业',md(grads.at(-1))+' · '+grads.at(-1).name]]:[]),['最长连续未毕业',best+' 只']], '按已记捕捉顺序统计，包含大毕业和金帮毕业。未记录的捕捉不作推断。');
-        }
         if(stars.length){
             const peak=annualShinyPeak(stars);
             add('最常遇见的闪光伙伴',stars.length,'只闪光伙伴',rank(stars,r=>r.name).slice(0,5).map(([name,n])=>[name,n+' 只']),peak.caption+'。按闪光捕捉记录统计。');
@@ -39116,6 +39206,7 @@ async function annualArtwork(pages,year,full){
         if(p===rank||p.snapshot||p.peak)for(const [name] of p.lines.slice(0,3))
             requests.set(sprite(name,p.peak),getPokemonSpriteUrl(name,!!p.peak));
         for(const r of p.peak?.hits||[])requests.set(sprite(r.name,true),getPokemonSpriteUrl(r.name,true));
+        if(full)for(const r of p.timeline||[])requests.set(sprite(r.name,r.isShiny),getPokemonSpriteUrl(r.name,!!r.isShiny));
     }
     const tasks=Array.from(requests,([key,url])=>load(key,url));
     if(dish&&typeof liveCookingMealArt==='function')tasks.push(load('meal',liveCookingMealArt(dish, /沙拉/.test(dish)?'salad':/甜|蛋糕|饮|果汁|布丁/.test(dish)?'dessert':'curry')));
@@ -39163,14 +39254,44 @@ async function annualArtwork(pages,year,full){
     }
     // 精简版只展开主模块，其他模块保留一行亮点。
     for(const [k,cards] of items){
-        if(!full&&k!==primary&&k!=='box')continue;
+        if(!full&&k!==primary&&k!=='box'&&k!=='grads')continue;
         const partial=cards[0].unit.startsWith('在已记录');
         block(96,y=>{
             text('✦   '+names[k],88,y+62,37,mint,525);
             if(partial)text('仅限已记录',866,y+60,26,gold,230,'right');
         });
         for(const [idx,p] of cards.entries()){
-            if(!full&&idx&&p!==rank&&!p.months&&!p.peak)continue;
+            if(!full&&idx&&p!==rank&&!p.months&&!p.peak&&!p.mix)continue;
+            if(p.timeline){
+                if(p.unit.includes('第 1 —'))block(74,y=>text('毕业时间轴 · 按捕捉日期',96,y+51,32,gold));
+                block(186,y=>{
+                    rect(105,y+62,750,3,1,'#ffffff55');
+                    p.timeline.forEach((r,j)=>{
+                        const x=166+j*156;
+                        dot(x,y+63,55,'#353369');
+                        image(sprite(r.name,r.isShiny),x,y+63,54);
+                        text((r.isShiny?'✦ ':'')+r.name,x,y+142,23,white,149,'center');
+                        text(r.date.slice(5),x,y+174,22,mint,149,'center');
+                    });
+                });
+                continue;
+            }
+            if(p.mix){
+                block(308,y=>{
+                    const colors=[mint,gold,'#d7abff','#ffaccb','#9dcbff'];
+                    const total=p.mix.reduce((s,v)=>s+v[1],0);
+                    let start=-Math.PI/2;
+                    text('毕业构成',225,y+161,29,white,160,'center');
+                    p.mix.forEach(([name,n],j)=>{
+                        const end=start+2*Math.PI*n/total;
+                        c.beginPath();c.arc(225,y+150,105,start,end);c.lineWidth=38;c.strokeStyle=colors[j];c.stroke();start=end;
+                        dot(411,y+58+j*48,9,colors[j]);
+                        text(name,438,y+67+j*48,27,soft,192);
+                        text(p.lines[j][1],862,y+67+j*48,28,white,224,'right');
+                    });
+                });
+                continue;
+            }
             if(p.peak||p.snapshot){
                 block(68,y=>row(p.peak?'闪光捕捉最多':'大仓累计最多',brief(p),y+46));
                 podium(p);
@@ -39191,7 +39312,7 @@ async function annualArtwork(pages,year,full){
                 block(54,y=>text('最常带回的伙伴',96,y+37,29,gold));
                 podium(p);
             }else if(p.months){
-                block(54,y=>text('每月捕捉记录  /  只',96,y+38,29,gold));
+                block(54,y=>text(k==='grads'?'每月毕业记录  /  只':'每月捕捉记录  /  只',96,y+38,29,gold));
                 chart(p);
             }else if(idx||k!==primary){
                 block(76,y=>row(p.title,brief(p),y+49));
@@ -39207,11 +39328,10 @@ async function annualArtwork(pages,year,full){
                 block(32*lines.length+30,y=>lines.forEach((s,j)=>text(s,96,y+34+j*32,23,soft,764,'left',400)));
             }
         }
-        if(!full&&k==='caught')for(const p of cards.filter(p=>/笔毕业记录/.test(p.unit)))block(56,y=>row(p.unit.replace('在已记录的数据中 · ',''),p.big,y+39));
     }
-    if(!full&&items.some(([k])=>k!==primary&&k!=='box')){
+    if(!full&&items.some(([k])=>k!==primary&&k!=='box'&&k!=='grads')){
         block(95,y=>text('✦   还有这些回忆',88,y+62,37,mint));
-        for(const [k,[p]] of items.slice(1).filter(([k])=>k!=='box'))block(62,y=>{
+        for(const [k,[p]] of items.slice(1).filter(([k])=>k!=='box'&&k!=='grads'))block(62,y=>{
             if(k==='food'&&dish)image('meal',121,y+28,27);
             text(names[k],k==='food'&&dish?164:96,y+40,29,soft,300);
             text((p.unit.startsWith('在已记录')?'已记 · ':'')+brief(p),864,y+40,30,white,450,'right');
@@ -39293,7 +39413,7 @@ async function openFishAnnual(){
                 const label=document.createElement('label'),select=document.createElement('select');
                 let desc='跨年累计，不参与称号';
                 if(key!=='box'){
-                    const rows=data[key],c=annualCoverage(rows);
+                    const rows=data[key],c=annualCoverage(rows,key);
                     desc=rows.length+' 条 · '+c.days+' 天 · '+c.months+' 个月<br>建议：'+annualGrades[c.level];
                 }
                 label.innerHTML='<span>'+name+'<small>'+desc+'</small></span>';
@@ -39343,7 +39463,7 @@ async function openFishAnnual(){
             levels={};
             for(const key of Object.keys(annualNames)){
                 if(!data[key]?.length)continue;
-                levels[key]=Number.isInteger(saved?.[key])&&annualGrades[saved[key]]?saved[key]:annualCoverage(data[key]).level;
+                levels[key]=Number.isInteger(saved?.[key])&&annualGrades[saved[key]]?saved[key]:annualCoverage(data[key],key).level;
             }
             if(playerBox.some(r=>Number(r.count)>0))levels.box=saved?.box===0?0:1;
             if(!Object.keys(levels).length){status.textContent=warning+'还没有可回顾的记录。';return;}
